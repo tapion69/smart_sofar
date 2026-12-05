@@ -107,7 +107,7 @@ mkdir -p /data/smart-sofar
 # ============================================================
 # flows.json update
 # ============================================================
-ADDON_FLOWS_VERSION="$(cat /addon/flows_version.txt 2>/dev/null || echo '0.1.1')"
+ADDON_FLOWS_VERSION="$(cat /addon/flows_version.txt 2>/dev/null || echo '0.1.3')"
 INSTALLED_VERSION="$(cat /data/flows_version.txt 2>/dev/null || echo '')"
 
 if [ ! -f /data/flows.json ] || [ "$INSTALLED_VERSION" != "$ADDON_FLOWS_VERSION" ]; then
@@ -152,7 +152,12 @@ patch_modbus_client() {
       )
       ' /data/flows.json > "$tmp" && mv "$tmp" /data/flows.json
 
-    logi "Patched $node_name -> port=${serial_port} baud=${baudrate} slave=${slave_id}"
+    logi "Patched $node_name -> port=${serial_port} baud=${baudrate} slave=${slave_id} (RTU buffered 8N1)"
+    if [ ! -c "$serial_port" ]; then
+      logw "Port série absent ou non accessible comme périphérique caractère : $serial_port"
+    else
+      logi "Port série présent : $(readlink -f "$serial_port" || echo "$serial_port")"
+    fi
   else
     logw "Noeud modbus-client introuvable: $node_name"
   fi
