@@ -10,11 +10,15 @@ RUN npm install -g node-red@4.1.4 \
   && npm cache clean --force
 
 WORKDIR /opt
+# The base image pins musl and musl-utils to an old revision. Update both
+# world constraints before installing the matching musl-dev via build-base.
+RUN apk add --no-cache --upgrade musl musl-utils
+
 RUN apk add --no-cache --virtual .build-deps \
       build-base linux-headers python3 make g++ \
   && npm i --omit=dev --no-audit --no-fund \
       node-red-node-serialport \
-      node-red-contrib-modbus \
+      node-red-contrib-modbus@5.45.2 \
   && apk del .build-deps \
   && npm cache clean --force
 

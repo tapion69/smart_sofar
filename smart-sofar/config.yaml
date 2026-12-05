@@ -1,5 +1,5 @@
 name: "Smart Sofar Node-RED"
-version: "0.1.1"
+version: "0.1.2"
 slug: smart_sofar
 description: "Node-RED Sofar Solar bridge to MQTT (RS485 minimal version)"
 
