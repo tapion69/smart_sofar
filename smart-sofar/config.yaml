@@ -1,5 +1,5 @@
 name: "Smart Sofar Node-RED"
-version: "0.1.3"
+version: "0.1.4"
 slug: smart_sofar
 description: "Node-RED Sofar Solar bridge to MQTT (RS485 minimal version)"
 
@@ -29,6 +29,7 @@ ports:
 panel_icon: mdi:solar-power
 
 options:
+  rs485_diagnostic: false
   inv1_serial_port: "/dev/serial/by-id/CHANGE-ME-1"
   inv1_modbus_slave_id: 1
   inv1_modbus_baudrate: 9600
@@ -54,6 +55,7 @@ options:
   timezone_custom: "UTC"
 
 schema:
+  rs485_diagnostic: bool?
   inv1_serial_port: str
   inv1_modbus_slave_id: int(1,247)
   inv1_modbus_baudrate: list(9600|19200|38400|57600|115200)

@@ -234,5 +234,12 @@ else
   logw "Impossible de créer flows_cred.json: broker MQTT introuvable"
 fi
 
+if [ "$(jq -r '.rs485_diagnostic // false' "$OPTS")" = "true" ]; then
+  logi "Diagnostic RS485 brut avant Node-RED (lecture seule)"
+  if ! node /addon/rs485-diagnostic.js; then
+    logw "Diagnostic RS485 terminé avec erreur; démarrage normal de Node-RED"
+  fi
+fi
+
 logi "Starting Node-RED sur le port 1892..."
 exec node-red --userDir /data --settings /addon/settings.js
