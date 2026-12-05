@@ -1,5 +1,5 @@
 name: "Smart Sofar Node-RED"
-version: "0.1.4"
+version: "0.2.0"
 slug: smart_sofar
 description: "Node-RED Sofar Solar bridge to MQTT (RS485 minimal version)"
 
@@ -34,16 +34,19 @@ options:
   inv1_modbus_slave_id: 1
   inv1_modbus_baudrate: 9600
   inv1_model: "HYD6000EP"
+  inv1_allow_write: false
 
   inv2_serial_port: ""
   inv2_modbus_slave_id: 1
   inv2_modbus_baudrate: 9600
   inv2_model: "HYD6000EP"
+  inv2_allow_write: false
 
   inv3_serial_port: ""
   inv3_modbus_slave_id: 1
   inv3_modbus_baudrate: 9600
   inv3_model: "HYD6000EP"
+  inv3_allow_write: false
 
   mqtt_host: "core-mosquitto"
   mqtt_port: 1883
@@ -60,16 +63,19 @@ schema:
   inv1_modbus_slave_id: int(1,247)
   inv1_modbus_baudrate: list(9600|19200|38400|57600|115200)
   inv1_model: str?
+  inv1_allow_write: bool?
 
   inv2_serial_port: str?
   inv2_modbus_slave_id: int(1,247)
   inv2_modbus_baudrate: list(9600|19200|38400|57600|115200)
   inv2_model: str?
+  inv2_allow_write: bool?
 
   inv3_serial_port: str?
   inv3_modbus_slave_id: int(1,247)
   inv3_modbus_baudrate: list(9600|19200|38400|57600|115200)
   inv3_model: str?
+  inv3_allow_write: bool?
 
   mqtt_host: str
   mqtt_port: int(1,65535)

@@ -80,6 +80,9 @@ if [ -z "${ADDON_TIMEZONE:-}" ] || [ "$ADDON_TIMEZONE" = "null" ]; then
   ADDON_TIMEZONE="UTC"
 fi
 
+export INV1_ALLOW_WRITE="$(jq -r '.inv1_allow_write // false' "$OPTS")"
+export INV2_ALLOW_WRITE="$(jq -r '.inv2_allow_write // false' "$OPTS")"
+export INV3_ALLOW_WRITE="$(jq -r '.inv3_allow_write // false' "$OPTS")"
 export INV1_SERIAL_PORT INV1_MODBUS_SLAVE_ID INV1_MODBUS_BAUDRATE INV1_MODEL
 export INV2_SERIAL_PORT INV2_MODBUS_SLAVE_ID INV2_MODBUS_BAUDRATE INV2_MODEL
 export INV3_SERIAL_PORT INV3_MODBUS_SLAVE_ID INV3_MODBUS_BAUDRATE INV3_MODEL
@@ -107,7 +110,7 @@ mkdir -p /data/smart-sofar
 # ============================================================
 # flows.json update
 # ============================================================
-ADDON_FLOWS_VERSION="$(cat /addon/flows_version.txt 2>/dev/null || echo '0.1.3')"
+ADDON_FLOWS_VERSION="$(cat /addon/flows_version.txt 2>/dev/null || echo '0.2.0')"
 INSTALLED_VERSION="$(cat /data/flows_version.txt 2>/dev/null || echo '')"
 
 if [ ! -f /data/flows.json ] || [ "$INSTALLED_VERSION" != "$ADDON_FLOWS_VERSION" ]; then
@@ -205,6 +208,9 @@ jq --arg p "$MQTT_PREFIX" --arg s1 "$INV1_SERIAL_PORT" --arg s2 "$INV2_SERIAL_PO
    if .id=="tab_sofar_inv1" then .disabled=($s1=="")
    elif .id=="tab_sofar_inv2" then .disabled=($s2=="")
    elif .id=="tab_sofar_inv3" then .disabled=($s3=="")
+   elif .id=="mqtt_in_command_inv1" then .topic=($p+"/1/command/+")
+   elif .id=="mqtt_in_command_inv2" then .topic=($p+"/2/command/+")
+   elif .id=="mqtt_in_command_inv3" then .topic=($p+"/3/command/+")
    elif .type=="mqtt-broker" and .id=="mqtt_broker_sofar" then
      .birthTopic=($p+"/bridge/availability") | .closeTopic=($p+"/bridge/availability") | .willTopic=($p+"/bridge/availability")
    else . end
