@@ -107,11 +107,12 @@ mkdir -p /data/smart-sofar
 # ============================================================
 # flows.json update
 # ============================================================
-ADDON_FLOWS_VERSION="$(cat /addon/flows_version.txt 2>/dev/null || echo '0.1.0')"
+ADDON_FLOWS_VERSION="$(cat /addon/flows_version.txt 2>/dev/null || echo '0.1.1')"
 INSTALLED_VERSION="$(cat /data/flows_version.txt 2>/dev/null || echo '')"
 
 if [ ! -f /data/flows.json ] || [ "$INSTALLED_VERSION" != "$ADDON_FLOWS_VERSION" ]; then
   logi "Mise à jour flows : (installé: ${INSTALLED_VERSION:-aucun}) -> (addon: $ADDON_FLOWS_VERSION)"
+  if [ -f /data/flows.json ]; then cp /data/flows.json "/data/flows.backup.${INSTALLED_VERSION:-unknown}.json"; fi
   cp /addon/flows.json /data/flows.json
   echo "$ADDON_FLOWS_VERSION" > /data/flows_version.txt
   logi "flows.json mis à jour vers v$ADDON_FLOWS_VERSION"
@@ -129,7 +130,7 @@ patch_modbus_client() {
   local slave_id="$4"
 
   if [ -z "$serial_port" ]; then
-    logw "Port série vide pour $node_name, noeud conservé tel quel"
+    logi "Port série vide pour $node_name : désactivé"
     return 0
   fi
 
@@ -187,66 +188,23 @@ else
 fi
 
 # ============================================================
-# Patch MQTT topics prefix in function nodes
+# Runtime configuration; do not rewrite JS source on every restart.
 # ============================================================
-jq \
-  --arg prefix "$MQTT_PREFIX" '
-  map(
-    if .type=="function" and .name=="ONLINE inv 1"
-    then .func |= gsub("sofar/1/availability"; ($prefix + "/1/availability"))
-    elif .type=="function" and .name=="ONLINE inv 2"
-    then .func |= gsub("sofar/2/availability"; ($prefix + "/2/availability"))
-    elif .type=="function" and .name=="ONLINE inv 3"
-    then .func |= gsub("sofar/3/availability"; ($prefix + "/3/availability"))
-    elif .type=="function" and .name=="MERGE inv 1"
-    then .func |= gsub("sofar/1/state"; ($prefix + "/1/state"))
-    elif .type=="function" and .name=="MERGE inv 2"
-    then .func |= gsub("sofar/2/state"; ($prefix + "/2/state"))
-    elif .type=="function" and .name=="MERGE inv 3"
-    then .func |= gsub("sofar/3/state"; ($prefix + "/3/state"))
-    elif .type=="function" and .name=="BUILD DISCOVERY"
-    then .func |= gsub("const basePrefix='\''sofar'\'';"; "const basePrefix='\''" + $prefix + "'\'';")
-    else .
-    end
-  )
-  ' /data/flows.json > "$tmp" && mv "$tmp" /data/flows.json
-
-# ============================================================
-# Patch MQTT will topic
-# ============================================================
-jq \
-  --arg prefix "$MQTT_PREFIX" '
-  map(
-    if .type=="mqtt-broker" and .name=="HA MQTT Broker"
-    then .willTopic = ($prefix + "/1/availability")
-    else .
-    end
-  )
-  ' /data/flows.json > "$tmp" && mv "$tmp" /data/flows.json
-
-logi "MQTT prefix patched: ${MQTT_PREFIX}"
-
-# ============================================================
-# Patch models in merge/discovery
-# ============================================================
-jq \
-  --arg m1 "$INV1_MODEL" \
-  --arg m2 "$INV2_MODEL" \
-  --arg m3 "$INV3_MODEL" \
-  '
-  map(
-    if .type=="function" and .name=="MERGE inv 1"
-    then .func |= gsub("Sofar HYD6000EP"; $m1)
-    elif .type=="function" and .name=="MERGE inv 2"
-    then .func |= gsub("Sofar HYD6000EP"; $m2)
-    elif .type=="function" and .name=="MERGE inv 3"
-    then .func |= gsub("Sofar HYD6000EP"; $m3)
-    elif .type=="function" and .name=="BUILD DISCOVERY"
-    then .func |= gsub("model:'\''HYD6000EP'\''"; "model:'\''" + $m1 + "'\''")
-    else .
-    end
-  )
-  ' /data/flows.json > "$tmp" && mv "$tmp" /data/flows.json
+if [[ "$MQTT_PREFIX" =~ [+#] ]] || [[ "$MQTT_PREFIX" == /* || "$MQTT_PREFIX" == */ ]]; then
+  loge "MQTT prefix invalide"
+  exit 1
+fi
+export TZ="$ADDON_TIMEZONE"
+jq --arg p "$MQTT_PREFIX" --arg s1 "$INV1_SERIAL_PORT" --arg s2 "$INV2_SERIAL_PORT" --arg s3 "$INV3_SERIAL_PORT" '
+ map(
+   if .id=="tab_sofar_inv1" then .disabled=($s1=="")
+   elif .id=="tab_sofar_inv2" then .disabled=($s2=="")
+   elif .id=="tab_sofar_inv3" then .disabled=($s3=="")
+   elif .type=="mqtt-broker" and .id=="mqtt_broker_sofar" then
+     .birthTopic=($p+"/bridge/availability") | .closeTopic=($p+"/bridge/availability") | .willTopic=($p+"/bridge/availability")
+   else . end
+ )' /data/flows.json > "$tmp" && mv "$tmp" /data/flows.json
+logi "MQTT prefix patched: $MQTT_PREFIX"
 
 # ============================================================
 # flows_cred.json

@@ -1,1 +1,720 @@
-[{"id":"tab_sofar_inv1","type":"tab","label":"Sofar inv 1","disabled":false,"info":""},{"id":"tab_sofar_inv2","type":"tab","label":"Sofar inv 2","disabled":false,"info":""},{"id":"tab_sofar_inv3","type":"tab","label":"Sofar inv 3","disabled":false,"info":""},{"id":"tab_sofar_discovery","type":"tab","label":"Sofar Discovery","disabled":false,"info":""},{"id":"mqtt_broker_sofar","type":"mqtt-broker","name":"HA MQTT Broker","broker":"core-mosquitto","port":"1883","clientid":"","autoConnect":true,"usetls":false,"protocolVersion":"4","keepalive":"60","cleansession":true,"birthTopic":"","birthQos":"0","birthRetain":"false","birthPayload":"","birthMsg":{},"closeTopic":"","closeQos":"0","closeRetain":"false","closePayload":"","closeMsg":{},"willTopic":"sofar/1/availability","willQos":"0","willRetain":"true","willPayload":"offline","willMsg":{}},{"id":"modbus_client_inv1","type":"modbus-client","name":"Sofar Serial inv 1","clienttype":"serial","bufferCommands":true,"stateLogEnabled":false,"queueLogEnabled":false,"failureLogEnabled":true,"tcpHost":"127.0.0.1","tcpPort":"502","tcpType":"DEFAULT","serialPort":"/dev/serial/by-id/CHANGE-ME-1","serialType":"RTU-BUFFERED","serialBaudrate":"9600","serialDatabits":"8","serialStopbits":"1","serialParity":"none","serialConnectionDelay":"100","serialAsciiResponseStartDelimiter":"0x3A","unit_id":"1","commandDelay":"50","clientTimeout":"1000","reconnectOnTimeout":true,"reconnectTimeout":"2000","parallelUnitIdsAllowed":true,"showWarnings":true,"showLogs":false},{"id":"modbus_client_inv2","type":"modbus-client","name":"Sofar Serial inv 2","clienttype":"serial","bufferCommands":true,"stateLogEnabled":false,"queueLogEnabled":false,"failureLogEnabled":true,"tcpHost":"127.0.0.1","tcpPort":"502","tcpType":"DEFAULT","serialPort":"/dev/serial/by-id/CHANGE-ME-2","serialType":"RTU-BUFFERED","serialBaudrate":"9600","serialDatabits":"8","serialStopbits":"1","serialParity":"none","serialConnectionDelay":"100","serialAsciiResponseStartDelimiter":"0x3A","unit_id":"1","commandDelay":"50","clientTimeout":"1000","reconnectOnTimeout":true,"reconnectTimeout":"2000","parallelUnitIdsAllowed":true,"showWarnings":true,"showLogs":false},{"id":"modbus_client_inv3","type":"modbus-client","name":"Sofar Serial inv 3","clienttype":"serial","bufferCommands":true,"stateLogEnabled":false,"queueLogEnabled":false,"failureLogEnabled":true,"tcpHost":"127.0.0.1","tcpPort":"502","tcpType":"DEFAULT","serialPort":"/dev/serial/by-id/CHANGE-ME-3","serialType":"RTU-BUFFERED","serialBaudrate":"9600","serialDatabits":"8","serialStopbits":"1","serialParity":"none","serialConnectionDelay":"100","serialAsciiResponseStartDelimiter":"0x3A","unit_id":"1","commandDelay":"50","clientTimeout":"1000","reconnectOnTimeout":true,"reconnectTimeout":"2000","parallelUnitIdsAllowed":true,"showWarnings":true,"showLogs":false},{"id":"inject_online_inv1","type":"inject","z":"tab_sofar_inv1","name":"ONLINE inv1","props":[{"p":"payload"}],"repeat":"","crontab":"","once":true,"onceDelay":"2","topic":"","payload":"","payloadType":"date","x":120,"y":40,"wires":[["fn_online_inv1"]]},{"id":"inject_fast_inv1","type":"inject","z":"tab_sofar_inv1","name":"FAST inv1 2s","props":[{"p":"payload"}],"repeat":"2","crontab":"","once":true,"onceDelay":"3","topic":"","payload":"","payloadType":"date","x":120,"y":100,"wires":[["fn_build_fast_inv1"]]},{"id":"inject_slow_inv1","type":"inject","z":"tab_sofar_inv1","name":"SLOW inv1 30s","props":[{"p":"payload"}],"repeat":"30","crontab":"","once":true,"onceDelay":"5","topic":"","payload":"","payloadType":"date","x":130,"y":160,"wires":[["fn_build_slow_inv1"]]},{"id":"fn_online_inv1","type":"function","z":"tab_sofar_inv1","name":"ONLINE inv 1","func":"msg.topic = 'sofar/1/availability';\nmsg.payload = 'online';\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":320,"y":40,"wires":[["mqtt_out_availability_inv1"]]},{"id":"fn_build_fast_inv1","type":"function","z":"tab_sofar_inv1","name":"BUILD FAST inv1","func":"msg.payload = [\n  { adr: 0x0404, q: 1, block: 'state' },\n  { adr: 0x0584, q: 6, block: 'pv' },\n  { adr: 0x0484, q: 11, block: 'grid' },\n  { adr: 0x04AF, q: 1, block: 'load' },\n  { adr: 0x0604, q: 7, block: 'battery' }\n];\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":340,"y":100,"wires":[["split_inv1"]]},{"id":"fn_build_slow_inv1","type":"function","z":"tab_sofar_inv1","name":"BUILD SLOW inv1","func":"msg.payload = [\n  { adr: 0x0405, q: 5, block: 'faults' },\n  { adr: 0x0684, q: 16, block: 'energy' },\n  { adr: 0x0694, q: 2, block: 'charge' },\n  { adr: 0x0698, q: 2, block: 'discharge' }\n];\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":340,"y":160,"wires":[["split_inv1"]]},{"id":"split_inv1","type":"split","z":"tab_sofar_inv1","name":"split inv1","splt":"\\n","spltType":"str","arraySplt":1,"arraySpltType":"len","stream":false,"addname":"","property":"payload","x":520,"y":130,"wires":[["fn_modbus_req_inv1"]]},{"id":"fn_modbus_req_inv1","type":"function","z":"tab_sofar_inv1","name":"MODBUS REQ inv1","func":"msg.block = msg.payload.block;\nmsg.payload = {\n  value: msg.payload.adr,\n  fc: 3,\n  unitid: 1,\n  address: msg.payload.adr,\n  quantity: msg.payload.q\n};\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":720,"y":130,"wires":[["modbus_get_inv1"]]},{"id":"modbus_get_inv1","type":"modbus-flex-getter","z":"tab_sofar_inv1","name":"MODBUS inv1","showStatusActivities":false,"showErrors":true,"showWarnings":true,"logIOActivities":false,"server":"modbus_client_inv1","useIOFile":false,"ioFile":"","useIOForPayload":false,"emptyMsgOnFail":false,"keepMsgProperties":true,"delayOnStart":false,"startDelayTime":"","x":910,"y":130,"wires":[["fn_parse_inv1"],[]]},{"id":"fn_parse_inv1","type":"function","z":"tab_sofar_inv1","name":"PARSE inv1","func":"const r = Array.isArray(msg.payload?.data) ? msg.payload.data : [];\nlet out = {};\nfunction s16(v) { v = Number(v || 0) & 0xFFFF; return v > 0x7FFF ? v - 0x10000 : v; }\nfunction u32(h, l) { return (((Number(h || 0) & 0xFFFF) << 16) >>> 0) + (Number(l || 0) & 0xFFFF); }\nswitch (msg.block) {\n  case 'state':\n    out.diag = { inverter_state_code: r[0], inverter_state: ['Waiting', 'Checking', 'On-Grid', 'Emergency Mode', 'Recoverable Fault', 'Permanent Fault', 'Upgrading', 'Self-charging'][r[0]] || 'Unknown' };\n    break;\n  case 'pv':\n    out.pv1_input_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.pv1_input_current = Number((r[1] * 0.01).toFixed(2));\n    out.pv1_input_power = Math.round(r[2] * 10);\n    out.pv2_input_voltage = Number((r[3] * 0.1).toFixed(1));\n    out.pv2_input_current = Number((r[4] * 0.01).toFixed(2));\n    out.pv2_input_power = Math.round(r[5] * 10);\n    out.pv_total_power = out.pv1_input_power + out.pv2_input_power;\n    break;\n  case 'grid':\n    out.grid_frequency = Number((r[0] * 0.01).toFixed(2));\n    out.production_instantanee = Math.round(s16(r[1]) * 10);\n    out.grid_power = Math.round(s16(r[4]) * -10);\n    out.ac_output_voltage = Number((r[9] * 0.1).toFixed(1));\n    out.ac_output_current = Number((r[10] * 0.01).toFixed(2));\n    break;\n  case 'load':\n    out.load_power = Math.round(r[0] * 10);\n    break;\n  case 'battery':\n    out.battery_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.battery_current = Number((s16(r[1]) * 0.01).toFixed(2));\n    out.battery_power = Math.round(s16(r[2]) * 10);\n    out.battery_temperature = s16(r[3]);\n    out.battery_soc = Number(r[4] || 0);\n    out.battery_soh = Number(r[5] || 0);\n    out.battery_cycles = Number(r[6] || 0);\n    break;\n  case 'energy':\n    out.pv_energy_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    out.pv_energy_total_kwh = Number((u32(r[2], r[3]) * 0.1).toFixed(1));\n    out.load_energy_day_kwh = Number((u32(r[4], r[5]) * 0.01).toFixed(2));\n    out.load_energy_total_kwh = Number((u32(r[6], r[7]) * 0.1).toFixed(1));\n    out.grid_import_day_kwh = Number((u32(r[8], r[9]) * 0.01).toFixed(2));\n    out.grid_import_total_kwh = Number((u32(r[10], r[11]) * 0.1).toFixed(1));\n    out.grid_export_day_kwh = Number((u32(r[12], r[13]) * 0.01).toFixed(2));\n    out.grid_export_total_kwh = Number((u32(r[14], r[15]) * 0.1).toFixed(1));\n    break;\n  case 'charge':\n    out.battery_charge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'discharge':\n    out.battery_discharge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'faults':\n    out.diag = { fault_state: r.some(v => Number(v || 0) !== 0) ? 'FAULT' : 'OK', fault_count: r.filter(v => Number(v || 0) !== 0).length };\n    break;\n}\nmsg.payload = out;\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":1080,"y":130,"wires":[["fn_merge_inv1"]]},{"id":"fn_merge_inv1","type":"function","z":"tab_sofar_inv1","name":"MERGE inv 1","func":"function deepMerge(target, source) {\n  for (const key of Object.keys(source)) {\n    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {\n      if (!target[key] || typeof target[key] !== 'object' || Array.isArray(target[key])) target[key] = {};\n      deepMerge(target[key], source[key]);\n    } else {\n      target[key] = source[key];\n    }\n  }\n  return target;\n}\nlet state = flow.get('state_inv1') || {};\ndeepMerge(state, msg.payload || {});\nstate.last_update = new Date().toISOString();\nstate.available = true;\nstate.connection = 'serial_modbus';\nstate.protocol = 'modbus_rtu';\nstate.model_hint = 'Sofar HYD6000EP';\nstate.slave_id = 1;\nflow.set('state_inv1', state);\nmsg.topic = 'sofar/1/state';\nmsg.payload = JSON.stringify(state);\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":1260,"y":130,"wires":[["mqtt_out_state_inv1","debug_inv1"]]},{"id":"mqtt_out_state_inv1","type":"mqtt out","z":"tab_sofar_inv1","name":"MQTT state inv1","topic":"","qos":"0","retain":"true","respTopic":"","contentType":"","userProps":"","correl":"","expiry":"","broker":"mqtt_broker_sofar","x":1460,"y":110,"wires":[]},{"id":"mqtt_out_availability_inv1","type":"mqtt out","z":"tab_sofar_inv1","name":"MQTT availability inv1","topic":"","qos":"0","retain":"true","respTopic":"","contentType":"","userProps":"","correl":"","expiry":"","broker":"mqtt_broker_sofar","x":530,"y":40,"wires":[]},{"id":"debug_inv1","type":"debug","z":"tab_sofar_inv1","name":"DEBUG inv1","active":true,"tosidebar":true,"console":false,"tostatus":false,"complete":"payload","targetType":"msg","statusVal":"","statusType":"auto","x":1450,"y":160,"wires":[]},{"id":"inject_online_inv2","type":"inject","z":"tab_sofar_inv2","name":"ONLINE inv2","props":[{"p":"payload"}],"repeat":"","crontab":"","once":true,"onceDelay":"2","topic":"","payload":"","payloadType":"date","x":120,"y":40,"wires":[["fn_online_inv2"]]},{"id":"inject_fast_inv2","type":"inject","z":"tab_sofar_inv2","name":"FAST inv2 2s","props":[{"p":"payload"}],"repeat":"2","crontab":"","once":true,"onceDelay":"3","topic":"","payload":"","payloadType":"date","x":120,"y":100,"wires":[["fn_build_fast_inv2"]]},{"id":"inject_slow_inv2","type":"inject","z":"tab_sofar_inv2","name":"SLOW inv2 30s","props":[{"p":"payload"}],"repeat":"30","crontab":"","once":true,"onceDelay":"5","topic":"","payload":"","payloadType":"date","x":130,"y":160,"wires":[["fn_build_slow_inv2"]]},{"id":"fn_online_inv2","type":"function","z":"tab_sofar_inv2","name":"ONLINE inv 2","func":"msg.topic = 'sofar/2/availability';\nmsg.payload = 'online';\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":320,"y":40,"wires":[["mqtt_out_availability_inv2"]]},{"id":"fn_build_fast_inv2","type":"function","z":"tab_sofar_inv2","name":"BUILD FAST inv2","func":"msg.payload = [\n  { adr: 0x0404, q: 1, block: 'state' },\n  { adr: 0x0584, q: 6, block: 'pv' },\n  { adr: 0x0484, q: 11, block: 'grid' },\n  { adr: 0x04AF, q: 1, block: 'load' },\n  { adr: 0x0604, q: 7, block: 'battery' }\n];\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":340,"y":100,"wires":[["split_inv2"]]},{"id":"fn_build_slow_inv2","type":"function","z":"tab_sofar_inv2","name":"BUILD SLOW inv2","func":"msg.payload = [\n  { adr: 0x0405, q: 5, block: 'faults' },\n  { adr: 0x0684, q: 16, block: 'energy' },\n  { adr: 0x0694, q: 2, block: 'charge' },\n  { adr: 0x0698, q: 2, block: 'discharge' }\n];\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":340,"y":160,"wires":[["split_inv2"]]},{"id":"split_inv2","type":"split","z":"tab_sofar_inv2","name":"split inv2","splt":"\\n","spltType":"str","arraySplt":1,"arraySpltType":"len","stream":false,"addname":"","property":"payload","x":520,"y":130,"wires":[["fn_modbus_req_inv2"]]},{"id":"fn_modbus_req_inv2","type":"function","z":"tab_sofar_inv2","name":"MODBUS REQ inv2","func":"msg.block = msg.payload.block;\nmsg.payload = {\n  value: msg.payload.adr,\n  fc: 3,\n  unitid: 1,\n  address: msg.payload.adr,\n  quantity: msg.payload.q\n};\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":720,"y":130,"wires":[["modbus_get_inv2"]]},{"id":"modbus_get_inv2","type":"modbus-flex-getter","z":"tab_sofar_inv2","name":"MODBUS inv2","showStatusActivities":false,"showErrors":true,"showWarnings":true,"logIOActivities":false,"server":"modbus_client_inv2","useIOFile":false,"ioFile":"","useIOForPayload":false,"emptyMsgOnFail":false,"keepMsgProperties":true,"delayOnStart":false,"startDelayTime":"","x":910,"y":130,"wires":[["fn_parse_inv2"],[]]},{"id":"fn_parse_inv2","type":"function","z":"tab_sofar_inv2","name":"PARSE inv2","func":"const r = Array.isArray(msg.payload?.data) ? msg.payload.data : [];\nlet out = {};\nfunction s16(v) { v = Number(v || 0) & 0xFFFF; return v > 0x7FFF ? v - 0x10000 : v; }\nfunction u32(h, l) { return (((Number(h || 0) & 0xFFFF) << 16) >>> 0) + (Number(l || 0) & 0xFFFF); }\nswitch (msg.block) {\n  case 'state':\n    out.diag = { inverter_state_code: r[0], inverter_state: ['Waiting', 'Checking', 'On-Grid', 'Emergency Mode', 'Recoverable Fault', 'Permanent Fault', 'Upgrading', 'Self-charging'][r[0]] || 'Unknown' };\n    break;\n  case 'pv':\n    out.pv1_input_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.pv1_input_current = Number((r[1] * 0.01).toFixed(2));\n    out.pv1_input_power = Math.round(r[2] * 10);\n    out.pv2_input_voltage = Number((r[3] * 0.1).toFixed(1));\n    out.pv2_input_current = Number((r[4] * 0.01).toFixed(2));\n    out.pv2_input_power = Math.round(r[5] * 10);\n    out.pv_total_power = out.pv1_input_power + out.pv2_input_power;\n    break;\n  case 'grid':\n    out.grid_frequency = Number((r[0] * 0.01).toFixed(2));\n    out.production_instantanee = Math.round(s16(r[1]) * 10);\n    out.grid_power = Math.round(s16(r[4]) * -10);\n    out.ac_output_voltage = Number((r[9] * 0.1).toFixed(1));\n    out.ac_output_current = Number((r[10] * 0.01).toFixed(2));\n    break;\n  case 'load':\n    out.load_power = Math.round(r[0] * 10);\n    break;\n  case 'battery':\n    out.battery_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.battery_current = Number((s16(r[1]) * 0.01).toFixed(2));\n    out.battery_power = Math.round(s16(r[2]) * 10);\n    out.battery_temperature = s16(r[3]);\n    out.battery_soc = Number(r[4] || 0);\n    out.battery_soh = Number(r[5] || 0);\n    out.battery_cycles = Number(r[6] || 0);\n    break;\n  case 'energy':\n    out.pv_energy_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    out.pv_energy_total_kwh = Number((u32(r[2], r[3]) * 0.1).toFixed(1));\n    out.load_energy_day_kwh = Number((u32(r[4], r[5]) * 0.01).toFixed(2));\n    out.load_energy_total_kwh = Number((u32(r[6], r[7]) * 0.1).toFixed(1));\n    out.grid_import_day_kwh = Number((u32(r[8], r[9]) * 0.01).toFixed(2));\n    out.grid_import_total_kwh = Number((u32(r[10], r[11]) * 0.1).toFixed(1));\n    out.grid_export_day_kwh = Number((u32(r[12], r[13]) * 0.01).toFixed(2));\n    out.grid_export_total_kwh = Number((u32(r[14], r[15]) * 0.1).toFixed(1));\n    break;\n  case 'charge':\n    out.battery_charge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'discharge':\n    out.battery_discharge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'faults':\n    out.diag = { fault_state: r.some(v => Number(v || 0) !== 0) ? 'FAULT' : 'OK', fault_count: r.filter(v => Number(v || 0) !== 0).length };\n    break;\n}\nmsg.payload = out;\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":1080,"y":130,"wires":[["fn_merge_inv2"]]},{"id":"fn_merge_inv2","type":"function","z":"tab_sofar_inv2","name":"MERGE inv 2","func":"function deepMerge(target, source) {\n  for (const key of Object.keys(source)) {\n    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {\n      if (!target[key] || typeof target[key] !== 'object' || Array.isArray(target[key])) target[key] = {};\n      deepMerge(target[key], source[key]);\n    } else {\n      target[key] = source[key];\n    }\n  }\n  return target;\n}\nlet state = flow.get('state_inv2') || {};\ndeepMerge(state, msg.payload || {});\nstate.last_update = new Date().toISOString();\nstate.available = true;\nstate.connection = 'serial_modbus';\nstate.protocol = 'modbus_rtu';\nstate.model_hint = 'Sofar HYD6000EP';\nstate.slave_id = 1;\nflow.set('state_inv2', state);\nmsg.topic = 'sofar/2/state';\nmsg.payload = JSON.stringify(state);\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":1260,"y":130,"wires":[["mqtt_out_state_inv2","debug_inv2"]]},{"id":"mqtt_out_state_inv2","type":"mqtt out","z":"tab_sofar_inv2","name":"MQTT state inv2","topic":"","qos":"0","retain":"true","respTopic":"","contentType":"","userProps":"","correl":"","expiry":"","broker":"mqtt_broker_sofar","x":1460,"y":110,"wires":[]},{"id":"mqtt_out_availability_inv2","type":"mqtt out","z":"tab_sofar_inv2","name":"MQTT availability inv2","topic":"","qos":"0","retain":"true","respTopic":"","contentType":"","userProps":"","correl":"","expiry":"","broker":"mqtt_broker_sofar","x":530,"y":40,"wires":[]},{"id":"debug_inv2","type":"debug","z":"tab_sofar_inv2","name":"DEBUG inv2","active":true,"tosidebar":true,"console":false,"tostatus":false,"complete":"payload","targetType":"msg","statusVal":"","statusType":"auto","x":1450,"y":160,"wires":[]},{"id":"inject_online_inv3","type":"inject","z":"tab_sofar_inv3","name":"ONLINE inv3","props":[{"p":"payload"}],"repeat":"","crontab":"","once":true,"onceDelay":"2","topic":"","payload":"","payloadType":"date","x":120,"y":40,"wires":[["fn_online_inv3"]]},{"id":"inject_fast_inv3","type":"inject","z":"tab_sofar_inv3","name":"FAST inv3 2s","props":[{"p":"payload"}],"repeat":"2","crontab":"","once":true,"onceDelay":"3","topic":"","payload":"","payloadType":"date","x":120,"y":100,"wires":[["fn_build_fast_inv3"]]},{"id":"inject_slow_inv3","type":"inject","z":"tab_sofar_inv3","name":"SLOW inv3 30s","props":[{"p":"payload"}],"repeat":"30","crontab":"","once":true,"onceDelay":"5","topic":"","payload":"","payloadType":"date","x":130,"y":160,"wires":[["fn_build_slow_inv3"]]},{"id":"fn_online_inv3","type":"function","z":"tab_sofar_inv3","name":"ONLINE inv 3","func":"msg.topic = 'sofar/3/availability';\nmsg.payload = 'online';\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":320,"y":40,"wires":[["mqtt_out_availability_inv3"]]},{"id":"fn_build_fast_inv3","type":"function","z":"tab_sofar_inv3","name":"BUILD FAST inv3","func":"msg.payload = [\n  { adr: 0x0404, q: 1, block: 'state' },\n  { adr: 0x0584, q: 6, block: 'pv' },\n  { adr: 0x0484, q: 11, block: 'grid' },\n  { adr: 0x04AF, q: 1, block: 'load' },\n  { adr: 0x0604, q: 7, block: 'battery' }\n];\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":340,"y":100,"wires":[["split_inv3"]]},{"id":"fn_build_slow_inv3","type":"function","z":"tab_sofar_inv3","name":"BUILD SLOW inv3","func":"msg.payload = [\n  { adr: 0x0405, q: 5, block: 'faults' },\n  { adr: 0x0684, q: 16, block: 'energy' },\n  { adr: 0x0694, q: 2, block: 'charge' },\n  { adr: 0x0698, q: 2, block: 'discharge' }\n];\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":340,"y":160,"wires":[["split_inv3"]]},{"id":"split_inv3","type":"split","z":"tab_sofar_inv3","name":"split inv3","splt":"\\n","spltType":"str","arraySplt":1,"arraySpltType":"len","stream":false,"addname":"","property":"payload","x":520,"y":130,"wires":[["fn_modbus_req_inv3"]]},{"id":"fn_modbus_req_inv3","type":"function","z":"tab_sofar_inv3","name":"MODBUS REQ inv3","func":"msg.block = msg.payload.block;\nmsg.payload = {\n  value: msg.payload.adr,\n  fc: 3,\n  unitid: 1,\n  address: msg.payload.adr,\n  quantity: msg.payload.q\n};\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":720,"y":130,"wires":[["modbus_get_inv3"]]},{"id":"modbus_get_inv3","type":"modbus-flex-getter","z":"tab_sofar_inv3","name":"MODBUS inv3","showStatusActivities":false,"showErrors":true,"showWarnings":true,"logIOActivities":false,"server":"modbus_client_inv3","useIOFile":false,"ioFile":"","useIOForPayload":false,"emptyMsgOnFail":false,"keepMsgProperties":true,"delayOnStart":false,"startDelayTime":"","x":910,"y":130,"wires":[["fn_parse_inv3"],[]]},{"id":"fn_parse_inv3","type":"function","z":"tab_sofar_inv3","name":"PARSE inv3","func":"const r = Array.isArray(msg.payload?.data) ? msg.payload.data : [];\nlet out = {};\nfunction s16(v) { v = Number(v || 0) & 0xFFFF; return v > 0x7FFF ? v - 0x10000 : v; }\nfunction u32(h, l) { return (((Number(h || 0) & 0xFFFF) << 16) >>> 0) + (Number(l || 0) & 0xFFFF); }\nswitch (msg.block) {\n  case 'state':\n    out.diag = { inverter_state_code: r[0], inverter_state: ['Waiting', 'Checking', 'On-Grid', 'Emergency Mode', 'Recoverable Fault', 'Permanent Fault', 'Upgrading', 'Self-charging'][r[0]] || 'Unknown' };\n    break;\n  case 'pv':\n    out.pv1_input_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.pv1_input_current = Number((r[1] * 0.01).toFixed(2));\n    out.pv1_input_power = Math.round(r[2] * 10);\n    out.pv2_input_voltage = Number((r[3] * 0.1).toFixed(1));\n    out.pv2_input_current = Number((r[4] * 0.01).toFixed(2));\n    out.pv2_input_power = Math.round(r[5] * 10);\n    out.pv_total_power = out.pv1_input_power + out.pv2_input_power;\n    break;\n  case 'grid':\n    out.grid_frequency = Number((r[0] * 0.01).toFixed(2));\n    out.production_instantanee = Math.round(s16(r[1]) * 10);\n    out.grid_power = Math.round(s16(r[4]) * -10);\n    out.ac_output_voltage = Number((r[9] * 0.1).toFixed(1));\n    out.ac_output_current = Number((r[10] * 0.01).toFixed(2));\n    break;\n  case 'load':\n    out.load_power = Math.round(r[0] * 10);\n    break;\n  case 'battery':\n    out.battery_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.battery_current = Number((s16(r[1]) * 0.01).toFixed(2));\n    out.battery_power = Math.round(s16(r[2]) * 10);\n    out.battery_temperature = s16(r[3]);\n    out.battery_soc = Number(r[4] || 0);\n    out.battery_soh = Number(r[5] || 0);\n    out.battery_cycles = Number(r[6] || 0);\n    break;\n  case 'energy':\n    out.pv_energy_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    out.pv_energy_total_kwh = Number((u32(r[2], r[3]) * 0.1).toFixed(1));\n    out.load_energy_day_kwh = Number((u32(r[4], r[5]) * 0.01).toFixed(2));\n    out.load_energy_total_kwh = Number((u32(r[6], r[7]) * 0.1).toFixed(1));\n    out.grid_import_day_kwh = Number((u32(r[8], r[9]) * 0.01).toFixed(2));\n    out.grid_import_total_kwh = Number((u32(r[10], r[11]) * 0.1).toFixed(1));\n    out.grid_export_day_kwh = Number((u32(r[12], r[13]) * 0.01).toFixed(2));\n    out.grid_export_total_kwh = Number((u32(r[14], r[15]) * 0.1).toFixed(1));\n    break;\n  case 'charge':\n    out.battery_charge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'discharge':\n    out.battery_discharge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'faults':\n    out.diag = { fault_state: r.some(v => Number(v || 0) !== 0) ? 'FAULT' : 'OK', fault_count: r.filter(v => Number(v || 0) !== 0).length };\n    break;\n}\nmsg.payload = out;\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":1080,"y":130,"wires":[["fn_merge_inv3"]]},{"id":"fn_merge_inv3","type":"function","z":"tab_sofar_inv3","name":"MERGE inv 3","func":"function deepMerge(target, source) {\n  for (const key of Object.keys(source)) {\n    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {\n      if (!target[key] || typeof target[key] !== 'object' || Array.isArray(target[key])) target[key] = {};\n      deepMerge(target[key], source[key]);\n    } else {\n      target[key] = source[key];\n    }\n  }\n  return target;\n}\nlet state = flow.get('state_inv3') || {};\ndeepMerge(state, msg.payload || {});\nstate.last_update = new Date().toISOString();\nstate.available = true;\nstate.connection = 'serial_modbus';\nstate.protocol = 'modbus_rtu';\nstate.model_hint = 'Sofar HYD6000EP';\nstate.slave_id = 1;\nflow.set('state_inv3', state);\nmsg.topic = 'sofar/3/state';\nmsg.payload = JSON.stringify(state);\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":1260,"y":130,"wires":[["mqtt_out_state_inv3","debug_inv3"]]},{"id":"mqtt_out_state_inv3","type":"mqtt out","z":"tab_sofar_inv3","name":"MQTT state inv3","topic":"","qos":"0","retain":"true","respTopic":"","contentType":"","userProps":"","correl":"","expiry":"","broker":"mqtt_broker_sofar","x":1460,"y":110,"wires":[]},{"id":"mqtt_out_availability_inv3","type":"mqtt out","z":"tab_sofar_inv3","name":"MQTT availability inv3","topic":"","qos":"0","retain":"true","respTopic":"","contentType":"","userProps":"","correl":"","expiry":"","broker":"mqtt_broker_sofar","x":530,"y":40,"wires":[]},{"id":"debug_inv3","type":"debug","z":"tab_sofar_inv3","name":"DEBUG inv3","active":true,"tosidebar":true,"console":false,"tostatus":false,"complete":"payload","targetType":"msg","statusVal":"","statusType":"auto","x":1450,"y":160,"wires":[]},{"id":"inject_discovery","type":"inject","z":"tab_sofar_discovery","name":"DISCOVERY startup","props":[{"p":"payload"}],"repeat":"","crontab":"","once":true,"onceDelay":"10","topic":"","payload":"","payloadType":"date","x":160,"y":80,"wires":[["fn_build_discovery"]]},{"id":"fn_build_discovery","type":"function","z":"tab_sofar_discovery","name":"BUILD DISCOVERY","func":"const prefix = \"homeassistant\";\nconst basePrefix = \"sofar\";\n\nconst entities = [\n  {\n    key: \"diag_inverter_state\",\n    domain: \"sensor\",\n    name: \"Inverter state\",\n    value_template: \"{{ value_json.diag.inverter_state }}\",\n    entity_category: \"diagnostic\",\n    icon: \"mdi:information-outline\"\n  },\n  {\n    key: \"diag_fault_state\",\n    domain: \"sensor\",\n    name: \"Fault state\",\n    value_template: \"{{ value_json.diag.fault_state }}\",\n    entity_category: \"diagnostic\",\n    icon: \"mdi:alert-circle-outline\"\n  },\n  {\n    key: \"diag_fault_count\",\n    domain: \"sensor\",\n    name: \"Fault count\",\n    value_template: \"{{ value_json.diag.fault_count }}\",\n    entity_category: \"diagnostic\",\n    icon: \"mdi:counter\"\n  },\n\n  {\n    key: \"pv1_input_voltage\",\n    domain: \"sensor\",\n    name: \"PV1 input voltage\",\n    value_template: \"{{ value_json.pv1_input_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv1_input_current\",\n    domain: \"sensor\",\n    name: \"PV1 input current\",\n    value_template: \"{{ value_json.pv1_input_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv1_input_power\",\n    domain: \"sensor\",\n    name: \"PV1 input power\",\n    value_template: \"{{ value_json.pv1_input_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv2_input_voltage\",\n    domain: \"sensor\",\n    name: \"PV2 input voltage\",\n    value_template: \"{{ value_json.pv2_input_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv2_input_current\",\n    domain: \"sensor\",\n    name: \"PV2 input current\",\n    value_template: \"{{ value_json.pv2_input_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv2_input_power\",\n    domain: \"sensor\",\n    name: \"PV2 input power\",\n    value_template: \"{{ value_json.pv2_input_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv_total_power\",\n    domain: \"sensor\",\n    name: \"PV total power\",\n    value_template: \"{{ value_json.pv_total_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:solar-power\"\n  },\n\n  {\n    key: \"grid_frequency\",\n    domain: \"sensor\",\n    name: \"Grid frequency\",\n    value_template: \"{{ value_json.grid_frequency }}\",\n    unit_of_measurement: \"Hz\",\n    device_class: \"frequency\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"grid_power\",\n    domain: \"sensor\",\n    name: \"Grid power\",\n    value_template: \"{{ value_json.grid_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:transmission-tower\"\n  },\n  {\n    key: \"production_instantanee\",\n    domain: \"sensor\",\n    name: \"Instant production\",\n    value_template: \"{{ value_json.production_instantanee }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:flash\"\n  },\n  {\n    key: \"ac_output_voltage\",\n    domain: \"sensor\",\n    name: \"AC output voltage\",\n    value_template: \"{{ value_json.ac_output_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"ac_output_current\",\n    domain: \"sensor\",\n    name: \"AC output current\",\n    value_template: \"{{ value_json.ac_output_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"load_power\",\n    domain: \"sensor\",\n    name: \"Load power\",\n    value_template: \"{{ value_json.load_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:home-lightning-bolt-outline\"\n  },\n\n  {\n    key: \"battery_voltage\",\n    domain: \"sensor\",\n    name: \"Battery voltage\",\n    value_template: \"{{ value_json.battery_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_current\",\n    domain: \"sensor\",\n    name: \"Battery current\",\n    value_template: \"{{ value_json.battery_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_power\",\n    domain: \"sensor\",\n    name: \"Battery power\",\n    value_template: \"{{ value_json.battery_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_temperature\",\n    domain: \"sensor\",\n    name: \"Battery temperature\",\n    value_template: \"{{ value_json.battery_temperature }}\",\n    unit_of_measurement: \"°C\",\n    device_class: \"temperature\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_soc\",\n    domain: \"sensor\",\n    name: \"Battery SOC\",\n    value_template: \"{{ value_json.battery_soc }}\",\n    unit_of_measurement: \"%\",\n    device_class: \"battery\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_soh\",\n    domain: \"sensor\",\n    name: \"Battery SOH\",\n    value_template: \"{{ value_json.battery_soh }}\",\n    unit_of_measurement: \"%\",\n    state_class: \"measurement\",\n    icon: \"mdi:battery-heart-outline\"\n  },\n  {\n    key: \"battery_cycles\",\n    domain: \"sensor\",\n    name: \"Battery cycles\",\n    value_template: \"{{ value_json.battery_cycles }}\",\n    state_class: \"measurement\",\n    icon: \"mdi:battery-sync-outline\"\n  },\n\n  {\n    key: \"pv_energy_day_kwh\",\n    domain: \"sensor\",\n    name: \"PV energy day\",\n    value_template: \"{{ value_json.pv_energy_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"pv_energy_total_kwh\",\n    domain: \"sensor\",\n    name: \"PV energy total\",\n    value_template: \"{{ value_json.pv_energy_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"load_energy_day_kwh\",\n    domain: \"sensor\",\n    name: \"Load energy day\",\n    value_template: \"{{ value_json.load_energy_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"load_energy_total_kwh\",\n    domain: \"sensor\",\n    name: \"Load energy total\",\n    value_template: \"{{ value_json.load_energy_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_import_day_kwh\",\n    domain: \"sensor\",\n    name: \"Grid import day\",\n    value_template: \"{{ value_json.grid_import_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_import_total_kwh\",\n    domain: \"sensor\",\n    name: \"Grid import total\",\n    value_template: \"{{ value_json.grid_import_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_export_day_kwh\",\n    domain: \"sensor\",\n    name: \"Grid export day\",\n    value_template: \"{{ value_json.grid_export_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_export_total_kwh\",\n    domain: \"sensor\",\n    name: \"Grid export total\",\n    value_template: \"{{ value_json.grid_export_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"battery_charge_day_kwh\",\n    domain: \"sensor\",\n    name: \"Battery charge day\",\n    value_template: \"{{ value_json.battery_charge_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"battery_discharge_day_kwh\",\n    domain: \"sensor\",\n    name: \"Battery discharge day\",\n    value_template: \"{{ value_json.battery_discharge_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  }\n];\n\nconst payloads = [];\n\nfor (let inv = 1; inv <= 3; inv++) {\n  const device = {\n    identifiers: [`sofar_inv_${inv}`],\n    name: `Smart Sofar Inverter ${inv}`,\n    manufacturer: \"Sofar Solar\",\n    model: \"HYD6000EP\"\n  };\n\n  const stateTopic = `${basePrefix}/${inv}/state`;\n  const availTopic = `${basePrefix}/${inv}/availability`;\n\n  for (const e of entities) {\n    const config = {\n      name: `Sofar inv${inv} ${e.name}`,\n      unique_id: `sofar_inv${inv}_${e.key}`,\n      object_id: `sofar_inv${inv}_${e.key}`,\n      state_topic: stateTopic,\n      availability_topic: availTopic,\n      value_template: e.value_template,\n      device: device\n    };\n\n    if (e.unit_of_measurement) config.unit_of_measurement = e.unit_of_measurement;\n    if (e.device_class) config.device_class = e.device_class;\n    if (e.state_class) config.state_class = e.state_class;\n    if (e.entity_category) config.entity_category = e.entity_category;\n    if (e.icon) config.icon = e.icon;\n\n    payloads.push({\n      topic: `${prefix}/${e.domain}/sofar_inv${inv}/${e.key}/config`,\n      payload: JSON.stringify(config)\n    });\n  }\n}\n\nmsg.payload = payloads;\nreturn msg;","outputs":1,"timeout":"","noerr":0,"initialize":"","finalize":"","libs":[],"x":390,"y":80,"wires":[["split_discovery"]]},{"id":"split_discovery","type":"split","z":"tab_sofar_discovery","name":"split discovery","splt":"\\n","spltType":"str","arraySplt":1,"arraySpltType":"len","stream":false,"addname":"","property":"payload","x":620,"y":80,"wires":[["mqtt_out_discovery"]]},{"id":"mqtt_out_discovery","type":"mqtt out","z":"tab_sofar_discovery","name":"MQTT discovery","topic":"","qos":"0","retain":"true","respTopic":"","contentType":"","userProps":"","correl":"","expiry":"","broker":"mqtt_broker_sofar","x":840,"y":80,"wires":[]},{"id":"78be564e1914039b","type":"global-config","env":[],"modules":{"node-red-contrib-modbus":"5.45.2"}}]
+[
+  {
+    "id": "tab_sofar_inv1",
+    "type": "tab",
+    "label": "Sofar inv 1",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "tab_sofar_inv2",
+    "type": "tab",
+    "label": "Sofar inv 2",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "tab_sofar_inv3",
+    "type": "tab",
+    "label": "Sofar inv 3",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "tab_sofar_discovery",
+    "type": "tab",
+    "label": "Sofar Discovery",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "mqtt_broker_sofar",
+    "type": "mqtt-broker",
+    "name": "HA MQTT Broker",
+    "broker": "core-mosquitto",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "birthTopic": "sofar/bridge/availability",
+    "birthQos": "0",
+    "birthRetain": "true",
+    "birthPayload": "online",
+    "birthMsg": {},
+    "closeTopic": "sofar/bridge/availability",
+    "closeQos": "0",
+    "closeRetain": "true",
+    "closePayload": "offline",
+    "closeMsg": {},
+    "willTopic": "sofar/bridge/availability",
+    "willQos": "0",
+    "willRetain": "true",
+    "willPayload": "offline",
+    "willMsg": {}
+  },
+  {
+    "id": "modbus_client_inv1",
+    "type": "modbus-client",
+    "name": "Sofar Serial inv 1",
+    "clienttype": "serial",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/serial/by-id/CHANGE-ME-1",
+    "serialType": "RTU-BUFFERED",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": "1",
+    "commandDelay": "200",
+    "clientTimeout": "1200",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "modbus_client_inv2",
+    "type": "modbus-client",
+    "name": "Sofar Serial inv 2",
+    "clienttype": "serial",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/serial/by-id/CHANGE-ME-2",
+    "serialType": "RTU-BUFFERED",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": "1",
+    "commandDelay": "200",
+    "clientTimeout": "1200",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "modbus_client_inv3",
+    "type": "modbus-client",
+    "name": "Sofar Serial inv 3",
+    "clienttype": "serial",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/serial/by-id/CHANGE-ME-3",
+    "serialType": "RTU-BUFFERED",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": "1",
+    "commandDelay": "200",
+    "clientTimeout": "1200",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "modbus_get_inv1",
+    "type": "modbus-flex-getter",
+    "z": "tab_sofar_inv1",
+    "name": "MODBUS inv1",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "modbus_client_inv1",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": true,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 660,
+    "y": 100,
+    "wires": [
+      [
+        "fn_parse_inv1"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "fn_parse_inv1",
+    "type": "function",
+    "z": "tab_sofar_inv1",
+    "name": "PARSE inv1",
+    "func": "const pending=flow.get(\"pending\");\nif(!pending || pending.id!==msg.requestId)return null;\nflow.set(\"pending\",null);\nconst r=Array.isArray(msg.payload)?msg.payload:Array.isArray(msg.payload?.data)?msg.payload.data:Array.isArray(msg.responseBuffer?.data)?msg.responseBuffer.data:null;\nif(!r || r.length!==pending.q || !r.every(v=>Number.isInteger(v)&&v>=0&&v<=65535)){const failures=(flow.get(\"misses\")||0)+1;flow.set(\"misses\",failures);if(failures===1||failures%20===0)node.warn(\"Invalid Modbus response inv1: \"+pending.block);return null;}\nflow.set(\"misses\",0);msg.block=pending.block;\nlet out = {};\nfunction s16(v) { v = Number(v || 0) & 0xFFFF; return v > 0x7FFF ? v - 0x10000 : v; }\nfunction u32(h, l) { return (((Number(h || 0) & 0xFFFF) << 16) >>> 0) + (Number(l || 0) & 0xFFFF); }\nswitch (msg.block) {\n  case 'state':\n    out.diag = { inverter_state_code: r[0], inverter_state: ['Waiting', 'Checking', 'On-Grid', 'Emergency Mode', 'Recoverable Fault', 'Permanent Fault', 'Upgrading', 'Self-charging'][r[0]] || 'Unknown' };\n    break;\n  case 'pv':\n    out.pv1_input_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.pv1_input_current = Number((r[1] * 0.01).toFixed(2));\n    out.pv1_input_power = Math.round(r[2] * 10);\n    out.pv2_input_voltage = Number((r[3] * 0.1).toFixed(1));\n    out.pv2_input_current = Number((r[4] * 0.01).toFixed(2));\n    out.pv2_input_power = Math.round(r[5] * 10);\n    out.pv_total_power = out.pv1_input_power + out.pv2_input_power;\n    break;\n  case 'grid':\n    out.grid_frequency = Number((r[0] * 0.01).toFixed(2));\n    out.production_instantanee = Math.round(s16(r[1]) * 10);\n    out.grid_power = Math.round(s16(r[4]) * -10);\n    out.ac_output_voltage = Number((r[9] * 0.1).toFixed(1));\n    out.ac_output_current = Number((r[10] * 0.01).toFixed(2));\n    break;\n  case 'load':\n    out.load_power = Math.round(r[0] * 10);\n    break;\n  case 'battery':\n    out.battery_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.battery_current = Number((s16(r[1]) * 0.01).toFixed(2));\n    out.battery_power = Math.round(s16(r[2]) * 10);\n    out.battery_temperature = s16(r[3]);\n    out.battery_soc = Number(r[4] || 0);\n    out.battery_soh = Number(r[5] || 0);\n    out.battery_cycles = Number(r[6] || 0);\n    break;\n  case 'energy':\n    out.pv_energy_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    out.pv_energy_total_kwh = Number((u32(r[2], r[3]) * 0.1).toFixed(1));\n    out.load_energy_day_kwh = Number((u32(r[4], r[5]) * 0.01).toFixed(2));\n    out.load_energy_total_kwh = Number((u32(r[6], r[7]) * 0.1).toFixed(1));\n    out.grid_import_day_kwh = Number((u32(r[8], r[9]) * 0.01).toFixed(2));\n    out.grid_import_total_kwh = Number((u32(r[10], r[11]) * 0.1).toFixed(1));\n    out.grid_export_day_kwh = Number((u32(r[12], r[13]) * 0.01).toFixed(2));\n    out.grid_export_total_kwh = Number((u32(r[14], r[15]) * 0.1).toFixed(1));\n    break;\n  case 'charge':\n    out.battery_charge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'discharge':\n    out.battery_discharge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'faults':\n    const names=[[\"GridOVPInstant1\",\"GridOVPInstant2\",\"VGridLineFault\",\"InvOVP\",\"ID013\",\"ID014\",\"ID015\",\"ID016\"],[\"GridOVP\",\"GridUVP\",\"GridOFP\",\"GridUFP\",\"GFCI\",\"OVRT\",\"LVRT\",\"IslandFault\"],[\"HwADFaultDCI(DC)\",\"HwADFaultIdcBranch\",\"ID027\",\"ID028\",\"ConsistentFault_GFCI\",\"ConsistentFault_Vgrid\",\"ConsistentFault_DCI\",\"ID032\"],[\"HwADFaultIGrid\",\"HwADFaultDCI\",\"HwADFaultVGrid_DC\",\"HwADFaultVGrid_AC\",\"GFCIDeviceFault_DC\",\"GFCIDeviceFault_AC\",\"HwADFaultDCV\",\"HwADFaultdc\"],[\"RelayFail\",\"IsoFault\",\"PEConnectFault\",\"PvConfigError\",\"CTDisconnect\",\"ReversalConnection\",\"ParallelFault\",\"SNTypeFault\"],[\"SpiCommFault(DC)\",\"SpiCommFault(AC)\",\"SChip_Fault\",\"MChip_Fault\",\"HwAuxPowerFault\",\"InverterSoftStartFail\",\"ID039\",\"ID040\"],[\"TempFault_Env1\",\"TempFault_Env2\",\"TempFault_Inv1\",\"TempFault_Inv2\",\"TempFault_Inv3\",\"ID062\",\"ID063\",\"ID064\"],[\"TempFault_Bat\",\"TempFault_HeatSink1\",\"TempFault_HeatSink2\",\"TempFault_HeatSink3\",\"TempFault_HeatSink4\",\"TempFault_HeatSink5\",\"TempFault_HeatSink6\",\"ID056\"],[\"SwBusInstantOVP\",\"FlyingCapOVP\",\"ID075\",\"ID076\",\"ID077\",\"ID078\",\"ID079\",\"ID080\"],[\"VbusRmsUnbalance\",\"VbusInstantUnbalance\",\"BusUVP\",\"BusZVP\",\"PVOVP\",\"BatOVP\",\"LLCBusOVP\",\"SwBusRmsOVP\"]];const faults=[];for(let j=0;j<10;j++){const v=j%2===0?r[j>>1]>>8:r[j>>1]&255;for(let bit=0;bit<8;bit++){if(v&(1<<bit))faults.push(names[j][bit]);}}out.diag={fault_state:faults.length?\"FAULT\":\"OK\",fault_count:faults.length};out.fault_details=faults.length?faults.join(\", \"):\"Aucun\";\n    break;\n  case 'inverter_temperature': out.inverter_temperature=r[0]; break;\n  case 'pv_input_total_power': out.pv_input_total_power=r[0]*100; break;\n  case 'export_limit_w': out.export_limit_w=r[0]*100; break;\n  case 'on_off_state': out.on_off_state=r[0]; break;\n  case 'operating_mode': out.operating_mode=[\"Auto Utilisation\",\"Temps d'Utilisation\",\"Timing\",\"Passif\"][r[0]]||\"Unknown\"; break;\n  case 'min_soc_off_grid': out.min_soc_off_grid=r[0]<=100?100-r[0]:null; break;\n  case 'min_soc_on_grid': out.min_soc_on_grid=r[0]<=100?100-r[0]:null; break;\n  case 'eps_control': out.eps_control=r[0]; break;\n  case 'output_limit_raw': out.output_limit_raw=r[0]; break;\n  case 'passive_purchase_raw': out.passive_purchase_raw=u32(r[0],r[1]); break;\n  case 'passive_sale_raw': out.passive_sale_raw=u32(r[0],r[1]); break;\n}\nmsg.payload = out;\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 870,
+    "y": 100,
+    "wires": [
+      [
+        "fn_merge_inv1"
+      ]
+    ]
+  },
+  {
+    "id": "fn_merge_inv1",
+    "type": "function",
+    "z": "tab_sofar_inv1",
+    "name": "MERGE inv 1",
+    "func": "const prefix=env.get(\"MQTT_PREFIX\")||\"sofar\",base=prefix+\"/1/\",now=Date.now();\nlet state=flow.get(\"state_inv1\")||{};let ages=flow.get(\"ages\")||{};\nfor(const [key,value] of Object.entries(msg.payload||{})){if(key===\"diag\")state.diag={...state.diag,...value};else state[key]=value;}\nages[msg.block]=now; const fast=[\"state\",\"pv\",\"grid\",\"load\",\"battery\"];const fields={\"state\":[\"diag.inverter_state\",\"diag.inverter_state_code\"],\"pv\":[\"pv1_input_voltage\",\"pv1_input_current\",\"pv1_input_power\",\"pv2_input_voltage\",\"pv2_input_current\",\"pv2_input_power\",\"pv_total_power\"],\"grid\":[\"grid_frequency\",\"production_instantanee\",\"grid_power\",\"ac_output_voltage\",\"ac_output_current\"],\"load\":[\"load_power\"],\"battery\":[\"battery_voltage\",\"battery_current\",\"battery_power\",\"battery_temperature\",\"battery_soc\",\"battery_soh\",\"battery_cycles\"],\"faults\":[\"diag.fault_state\",\"diag.fault_count\",\"fault_details\"],\"energy\":[\"pv_energy_day_kwh\",\"pv_energy_total_kwh\",\"load_energy_day_kwh\",\"load_energy_total_kwh\",\"grid_import_day_kwh\",\"grid_import_total_kwh\",\"grid_export_day_kwh\",\"grid_export_total_kwh\"],\"charge\":[\"battery_charge_day_kwh\"],\"discharge\":[\"battery_discharge_day_kwh\"],\"inverter_temperature\":[\"inverter_temperature\"],\"pv_input_total_power\":[\"pv_input_total_power\"],\"export_limit_w\":[\"export_limit_w\"],\"on_off_state\":[\"on_off_state\"],\"operating_mode\":[\"operating_mode\"],\"min_soc_off_grid\":[\"min_soc_off_grid\"],\"min_soc_on_grid\":[\"min_soc_on_grid\"],\"eps_control\":[\"eps_control\"],\"output_limit_raw\":[\"output_limit_raw\"],\"passive_purchase_raw\":[\"passive_purchase_raw\"],\"passive_sale_raw\":[\"passive_sale_raw\"]};\nfor(const [block,keys] of Object.entries(fields)){if(now-(ages[block]||0)>(fast.includes(block)?15000:120000)){for(const key of keys){if(key.startsWith(\"diag.\")){if(state.diag)delete state.diag[key.slice(5)];}else delete state[key];}}}\nconst fastOk=fast.includes(msg.block);if(fastOk)flow.set(\"lastFastOk\",now);\nlet av=null;if(fastOk&&flow.get(\"availability\")!==\"online\"){flow.set(\"availability\",\"online\");av={topic:base+\"availability\",payload:\"online\"};node.warn(\"Modbus inv1: communication established\");}\nstate.last_update=new Date(now).toISOString();state.available=flow.get(\"availability\")===\"online\";state.connection=\"serial_modbus\";state.protocol=\"modbus_rtu\";state.model_hint=env.get(\"INV1_MODEL\")||\"HYD6000EP\";state.slave_id=Number(env.get(\"INV1_MODBUS_SLAVE_ID\")||1);flow.set(\"state_inv1\",state);flow.set(\"ages\",ages);\nreturn [{topic:base+\"state\",payload:JSON.stringify(state)},av];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1090,
+    "y": 100,
+    "wires": [
+      [
+        "mqtt_out_state_inv1",
+        "debug_inv1"
+      ],
+      [
+        "mqtt_out_availability_inv1"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out_state_inv1",
+    "type": "mqtt out",
+    "z": "tab_sofar_inv1",
+    "name": "MQTT state inv1",
+    "topic": "",
+    "qos": "0",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker_sofar",
+    "x": 1340,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "mqtt_out_availability_inv1",
+    "type": "mqtt out",
+    "z": "tab_sofar_inv1",
+    "name": "MQTT availability inv1",
+    "topic": "",
+    "qos": "0",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker_sofar",
+    "x": 1340,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "debug_inv1",
+    "type": "debug",
+    "z": "tab_sofar_inv1",
+    "name": "DEBUG inv1",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1450,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "modbus_get_inv2",
+    "type": "modbus-flex-getter",
+    "z": "tab_sofar_inv2",
+    "name": "MODBUS inv2",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "modbus_client_inv2",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": true,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 660,
+    "y": 100,
+    "wires": [
+      [
+        "fn_parse_inv2"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "fn_parse_inv2",
+    "type": "function",
+    "z": "tab_sofar_inv2",
+    "name": "PARSE inv2",
+    "func": "const pending=flow.get(\"pending\");\nif(!pending || pending.id!==msg.requestId)return null;\nflow.set(\"pending\",null);\nconst r=Array.isArray(msg.payload)?msg.payload:Array.isArray(msg.payload?.data)?msg.payload.data:Array.isArray(msg.responseBuffer?.data)?msg.responseBuffer.data:null;\nif(!r || r.length!==pending.q || !r.every(v=>Number.isInteger(v)&&v>=0&&v<=65535)){const failures=(flow.get(\"misses\")||0)+1;flow.set(\"misses\",failures);if(failures===1||failures%20===0)node.warn(\"Invalid Modbus response inv2: \"+pending.block);return null;}\nflow.set(\"misses\",0);msg.block=pending.block;\nlet out = {};\nfunction s16(v) { v = Number(v || 0) & 0xFFFF; return v > 0x7FFF ? v - 0x10000 : v; }\nfunction u32(h, l) { return (((Number(h || 0) & 0xFFFF) << 16) >>> 0) + (Number(l || 0) & 0xFFFF); }\nswitch (msg.block) {\n  case 'state':\n    out.diag = { inverter_state_code: r[0], inverter_state: ['Waiting', 'Checking', 'On-Grid', 'Emergency Mode', 'Recoverable Fault', 'Permanent Fault', 'Upgrading', 'Self-charging'][r[0]] || 'Unknown' };\n    break;\n  case 'pv':\n    out.pv1_input_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.pv1_input_current = Number((r[1] * 0.01).toFixed(2));\n    out.pv1_input_power = Math.round(r[2] * 10);\n    out.pv2_input_voltage = Number((r[3] * 0.1).toFixed(1));\n    out.pv2_input_current = Number((r[4] * 0.01).toFixed(2));\n    out.pv2_input_power = Math.round(r[5] * 10);\n    out.pv_total_power = out.pv1_input_power + out.pv2_input_power;\n    break;\n  case 'grid':\n    out.grid_frequency = Number((r[0] * 0.01).toFixed(2));\n    out.production_instantanee = Math.round(s16(r[1]) * 10);\n    out.grid_power = Math.round(s16(r[4]) * -10);\n    out.ac_output_voltage = Number((r[9] * 0.1).toFixed(1));\n    out.ac_output_current = Number((r[10] * 0.01).toFixed(2));\n    break;\n  case 'load':\n    out.load_power = Math.round(r[0] * 10);\n    break;\n  case 'battery':\n    out.battery_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.battery_current = Number((s16(r[1]) * 0.01).toFixed(2));\n    out.battery_power = Math.round(s16(r[2]) * 10);\n    out.battery_temperature = s16(r[3]);\n    out.battery_soc = Number(r[4] || 0);\n    out.battery_soh = Number(r[5] || 0);\n    out.battery_cycles = Number(r[6] || 0);\n    break;\n  case 'energy':\n    out.pv_energy_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    out.pv_energy_total_kwh = Number((u32(r[2], r[3]) * 0.1).toFixed(1));\n    out.load_energy_day_kwh = Number((u32(r[4], r[5]) * 0.01).toFixed(2));\n    out.load_energy_total_kwh = Number((u32(r[6], r[7]) * 0.1).toFixed(1));\n    out.grid_import_day_kwh = Number((u32(r[8], r[9]) * 0.01).toFixed(2));\n    out.grid_import_total_kwh = Number((u32(r[10], r[11]) * 0.1).toFixed(1));\n    out.grid_export_day_kwh = Number((u32(r[12], r[13]) * 0.01).toFixed(2));\n    out.grid_export_total_kwh = Number((u32(r[14], r[15]) * 0.1).toFixed(1));\n    break;\n  case 'charge':\n    out.battery_charge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'discharge':\n    out.battery_discharge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'faults':\n    const names=[[\"GridOVPInstant1\",\"GridOVPInstant2\",\"VGridLineFault\",\"InvOVP\",\"ID013\",\"ID014\",\"ID015\",\"ID016\"],[\"GridOVP\",\"GridUVP\",\"GridOFP\",\"GridUFP\",\"GFCI\",\"OVRT\",\"LVRT\",\"IslandFault\"],[\"HwADFaultDCI(DC)\",\"HwADFaultIdcBranch\",\"ID027\",\"ID028\",\"ConsistentFault_GFCI\",\"ConsistentFault_Vgrid\",\"ConsistentFault_DCI\",\"ID032\"],[\"HwADFaultIGrid\",\"HwADFaultDCI\",\"HwADFaultVGrid_DC\",\"HwADFaultVGrid_AC\",\"GFCIDeviceFault_DC\",\"GFCIDeviceFault_AC\",\"HwADFaultDCV\",\"HwADFaultdc\"],[\"RelayFail\",\"IsoFault\",\"PEConnectFault\",\"PvConfigError\",\"CTDisconnect\",\"ReversalConnection\",\"ParallelFault\",\"SNTypeFault\"],[\"SpiCommFault(DC)\",\"SpiCommFault(AC)\",\"SChip_Fault\",\"MChip_Fault\",\"HwAuxPowerFault\",\"InverterSoftStartFail\",\"ID039\",\"ID040\"],[\"TempFault_Env1\",\"TempFault_Env2\",\"TempFault_Inv1\",\"TempFault_Inv2\",\"TempFault_Inv3\",\"ID062\",\"ID063\",\"ID064\"],[\"TempFault_Bat\",\"TempFault_HeatSink1\",\"TempFault_HeatSink2\",\"TempFault_HeatSink3\",\"TempFault_HeatSink4\",\"TempFault_HeatSink5\",\"TempFault_HeatSink6\",\"ID056\"],[\"SwBusInstantOVP\",\"FlyingCapOVP\",\"ID075\",\"ID076\",\"ID077\",\"ID078\",\"ID079\",\"ID080\"],[\"VbusRmsUnbalance\",\"VbusInstantUnbalance\",\"BusUVP\",\"BusZVP\",\"PVOVP\",\"BatOVP\",\"LLCBusOVP\",\"SwBusRmsOVP\"]];const faults=[];for(let j=0;j<10;j++){const v=j%2===0?r[j>>1]>>8:r[j>>1]&255;for(let bit=0;bit<8;bit++){if(v&(1<<bit))faults.push(names[j][bit]);}}out.diag={fault_state:faults.length?\"FAULT\":\"OK\",fault_count:faults.length};out.fault_details=faults.length?faults.join(\", \"):\"Aucun\";\n    break;\n  case 'inverter_temperature': out.inverter_temperature=r[0]; break;\n  case 'pv_input_total_power': out.pv_input_total_power=r[0]*100; break;\n  case 'export_limit_w': out.export_limit_w=r[0]*100; break;\n  case 'on_off_state': out.on_off_state=r[0]; break;\n  case 'operating_mode': out.operating_mode=[\"Auto Utilisation\",\"Temps d'Utilisation\",\"Timing\",\"Passif\"][r[0]]||\"Unknown\"; break;\n  case 'min_soc_off_grid': out.min_soc_off_grid=r[0]<=100?100-r[0]:null; break;\n  case 'min_soc_on_grid': out.min_soc_on_grid=r[0]<=100?100-r[0]:null; break;\n  case 'eps_control': out.eps_control=r[0]; break;\n  case 'output_limit_raw': out.output_limit_raw=r[0]; break;\n  case 'passive_purchase_raw': out.passive_purchase_raw=u32(r[0],r[1]); break;\n  case 'passive_sale_raw': out.passive_sale_raw=u32(r[0],r[1]); break;\n}\nmsg.payload = out;\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 870,
+    "y": 100,
+    "wires": [
+      [
+        "fn_merge_inv2"
+      ]
+    ]
+  },
+  {
+    "id": "fn_merge_inv2",
+    "type": "function",
+    "z": "tab_sofar_inv2",
+    "name": "MERGE inv 2",
+    "func": "const prefix=env.get(\"MQTT_PREFIX\")||\"sofar\",base=prefix+\"/2/\",now=Date.now();\nlet state=flow.get(\"state_inv2\")||{};let ages=flow.get(\"ages\")||{};\nfor(const [key,value] of Object.entries(msg.payload||{})){if(key===\"diag\")state.diag={...state.diag,...value};else state[key]=value;}\nages[msg.block]=now; const fast=[\"state\",\"pv\",\"grid\",\"load\",\"battery\"];const fields={\"state\":[\"diag.inverter_state\",\"diag.inverter_state_code\"],\"pv\":[\"pv1_input_voltage\",\"pv1_input_current\",\"pv1_input_power\",\"pv2_input_voltage\",\"pv2_input_current\",\"pv2_input_power\",\"pv_total_power\"],\"grid\":[\"grid_frequency\",\"production_instantanee\",\"grid_power\",\"ac_output_voltage\",\"ac_output_current\"],\"load\":[\"load_power\"],\"battery\":[\"battery_voltage\",\"battery_current\",\"battery_power\",\"battery_temperature\",\"battery_soc\",\"battery_soh\",\"battery_cycles\"],\"faults\":[\"diag.fault_state\",\"diag.fault_count\",\"fault_details\"],\"energy\":[\"pv_energy_day_kwh\",\"pv_energy_total_kwh\",\"load_energy_day_kwh\",\"load_energy_total_kwh\",\"grid_import_day_kwh\",\"grid_import_total_kwh\",\"grid_export_day_kwh\",\"grid_export_total_kwh\"],\"charge\":[\"battery_charge_day_kwh\"],\"discharge\":[\"battery_discharge_day_kwh\"],\"inverter_temperature\":[\"inverter_temperature\"],\"pv_input_total_power\":[\"pv_input_total_power\"],\"export_limit_w\":[\"export_limit_w\"],\"on_off_state\":[\"on_off_state\"],\"operating_mode\":[\"operating_mode\"],\"min_soc_off_grid\":[\"min_soc_off_grid\"],\"min_soc_on_grid\":[\"min_soc_on_grid\"],\"eps_control\":[\"eps_control\"],\"output_limit_raw\":[\"output_limit_raw\"],\"passive_purchase_raw\":[\"passive_purchase_raw\"],\"passive_sale_raw\":[\"passive_sale_raw\"]};\nfor(const [block,keys] of Object.entries(fields)){if(now-(ages[block]||0)>(fast.includes(block)?15000:120000)){for(const key of keys){if(key.startsWith(\"diag.\")){if(state.diag)delete state.diag[key.slice(5)];}else delete state[key];}}}\nconst fastOk=fast.includes(msg.block);if(fastOk)flow.set(\"lastFastOk\",now);\nlet av=null;if(fastOk&&flow.get(\"availability\")!==\"online\"){flow.set(\"availability\",\"online\");av={topic:base+\"availability\",payload:\"online\"};node.warn(\"Modbus inv2: communication established\");}\nstate.last_update=new Date(now).toISOString();state.available=flow.get(\"availability\")===\"online\";state.connection=\"serial_modbus\";state.protocol=\"modbus_rtu\";state.model_hint=env.get(\"INV2_MODEL\")||\"HYD6000EP\";state.slave_id=Number(env.get(\"INV2_MODBUS_SLAVE_ID\")||1);flow.set(\"state_inv2\",state);flow.set(\"ages\",ages);\nreturn [{topic:base+\"state\",payload:JSON.stringify(state)},av];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1090,
+    "y": 100,
+    "wires": [
+      [
+        "mqtt_out_state_inv2",
+        "debug_inv2"
+      ],
+      [
+        "mqtt_out_availability_inv2"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out_state_inv2",
+    "type": "mqtt out",
+    "z": "tab_sofar_inv2",
+    "name": "MQTT state inv2",
+    "topic": "",
+    "qos": "0",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker_sofar",
+    "x": 1340,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "mqtt_out_availability_inv2",
+    "type": "mqtt out",
+    "z": "tab_sofar_inv2",
+    "name": "MQTT availability inv2",
+    "topic": "",
+    "qos": "0",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker_sofar",
+    "x": 1340,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "debug_inv2",
+    "type": "debug",
+    "z": "tab_sofar_inv2",
+    "name": "DEBUG inv2",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1450,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "modbus_get_inv3",
+    "type": "modbus-flex-getter",
+    "z": "tab_sofar_inv3",
+    "name": "MODBUS inv3",
+    "showStatusActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "server": "modbus_client_inv3",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": true,
+    "keepMsgProperties": true,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 660,
+    "y": 100,
+    "wires": [
+      [
+        "fn_parse_inv3"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "fn_parse_inv3",
+    "type": "function",
+    "z": "tab_sofar_inv3",
+    "name": "PARSE inv3",
+    "func": "const pending=flow.get(\"pending\");\nif(!pending || pending.id!==msg.requestId)return null;\nflow.set(\"pending\",null);\nconst r=Array.isArray(msg.payload)?msg.payload:Array.isArray(msg.payload?.data)?msg.payload.data:Array.isArray(msg.responseBuffer?.data)?msg.responseBuffer.data:null;\nif(!r || r.length!==pending.q || !r.every(v=>Number.isInteger(v)&&v>=0&&v<=65535)){const failures=(flow.get(\"misses\")||0)+1;flow.set(\"misses\",failures);if(failures===1||failures%20===0)node.warn(\"Invalid Modbus response inv3: \"+pending.block);return null;}\nflow.set(\"misses\",0);msg.block=pending.block;\nlet out = {};\nfunction s16(v) { v = Number(v || 0) & 0xFFFF; return v > 0x7FFF ? v - 0x10000 : v; }\nfunction u32(h, l) { return (((Number(h || 0) & 0xFFFF) << 16) >>> 0) + (Number(l || 0) & 0xFFFF); }\nswitch (msg.block) {\n  case 'state':\n    out.diag = { inverter_state_code: r[0], inverter_state: ['Waiting', 'Checking', 'On-Grid', 'Emergency Mode', 'Recoverable Fault', 'Permanent Fault', 'Upgrading', 'Self-charging'][r[0]] || 'Unknown' };\n    break;\n  case 'pv':\n    out.pv1_input_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.pv1_input_current = Number((r[1] * 0.01).toFixed(2));\n    out.pv1_input_power = Math.round(r[2] * 10);\n    out.pv2_input_voltage = Number((r[3] * 0.1).toFixed(1));\n    out.pv2_input_current = Number((r[4] * 0.01).toFixed(2));\n    out.pv2_input_power = Math.round(r[5] * 10);\n    out.pv_total_power = out.pv1_input_power + out.pv2_input_power;\n    break;\n  case 'grid':\n    out.grid_frequency = Number((r[0] * 0.01).toFixed(2));\n    out.production_instantanee = Math.round(s16(r[1]) * 10);\n    out.grid_power = Math.round(s16(r[4]) * -10);\n    out.ac_output_voltage = Number((r[9] * 0.1).toFixed(1));\n    out.ac_output_current = Number((r[10] * 0.01).toFixed(2));\n    break;\n  case 'load':\n    out.load_power = Math.round(r[0] * 10);\n    break;\n  case 'battery':\n    out.battery_voltage = Number((r[0] * 0.1).toFixed(1));\n    out.battery_current = Number((s16(r[1]) * 0.01).toFixed(2));\n    out.battery_power = Math.round(s16(r[2]) * 10);\n    out.battery_temperature = s16(r[3]);\n    out.battery_soc = Number(r[4] || 0);\n    out.battery_soh = Number(r[5] || 0);\n    out.battery_cycles = Number(r[6] || 0);\n    break;\n  case 'energy':\n    out.pv_energy_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    out.pv_energy_total_kwh = Number((u32(r[2], r[3]) * 0.1).toFixed(1));\n    out.load_energy_day_kwh = Number((u32(r[4], r[5]) * 0.01).toFixed(2));\n    out.load_energy_total_kwh = Number((u32(r[6], r[7]) * 0.1).toFixed(1));\n    out.grid_import_day_kwh = Number((u32(r[8], r[9]) * 0.01).toFixed(2));\n    out.grid_import_total_kwh = Number((u32(r[10], r[11]) * 0.1).toFixed(1));\n    out.grid_export_day_kwh = Number((u32(r[12], r[13]) * 0.01).toFixed(2));\n    out.grid_export_total_kwh = Number((u32(r[14], r[15]) * 0.1).toFixed(1));\n    break;\n  case 'charge':\n    out.battery_charge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'discharge':\n    out.battery_discharge_day_kwh = Number((u32(r[0], r[1]) * 0.01).toFixed(2));\n    break;\n  case 'faults':\n    const names=[[\"GridOVPInstant1\",\"GridOVPInstant2\",\"VGridLineFault\",\"InvOVP\",\"ID013\",\"ID014\",\"ID015\",\"ID016\"],[\"GridOVP\",\"GridUVP\",\"GridOFP\",\"GridUFP\",\"GFCI\",\"OVRT\",\"LVRT\",\"IslandFault\"],[\"HwADFaultDCI(DC)\",\"HwADFaultIdcBranch\",\"ID027\",\"ID028\",\"ConsistentFault_GFCI\",\"ConsistentFault_Vgrid\",\"ConsistentFault_DCI\",\"ID032\"],[\"HwADFaultIGrid\",\"HwADFaultDCI\",\"HwADFaultVGrid_DC\",\"HwADFaultVGrid_AC\",\"GFCIDeviceFault_DC\",\"GFCIDeviceFault_AC\",\"HwADFaultDCV\",\"HwADFaultdc\"],[\"RelayFail\",\"IsoFault\",\"PEConnectFault\",\"PvConfigError\",\"CTDisconnect\",\"ReversalConnection\",\"ParallelFault\",\"SNTypeFault\"],[\"SpiCommFault(DC)\",\"SpiCommFault(AC)\",\"SChip_Fault\",\"MChip_Fault\",\"HwAuxPowerFault\",\"InverterSoftStartFail\",\"ID039\",\"ID040\"],[\"TempFault_Env1\",\"TempFault_Env2\",\"TempFault_Inv1\",\"TempFault_Inv2\",\"TempFault_Inv3\",\"ID062\",\"ID063\",\"ID064\"],[\"TempFault_Bat\",\"TempFault_HeatSink1\",\"TempFault_HeatSink2\",\"TempFault_HeatSink3\",\"TempFault_HeatSink4\",\"TempFault_HeatSink5\",\"TempFault_HeatSink6\",\"ID056\"],[\"SwBusInstantOVP\",\"FlyingCapOVP\",\"ID075\",\"ID076\",\"ID077\",\"ID078\",\"ID079\",\"ID080\"],[\"VbusRmsUnbalance\",\"VbusInstantUnbalance\",\"BusUVP\",\"BusZVP\",\"PVOVP\",\"BatOVP\",\"LLCBusOVP\",\"SwBusRmsOVP\"]];const faults=[];for(let j=0;j<10;j++){const v=j%2===0?r[j>>1]>>8:r[j>>1]&255;for(let bit=0;bit<8;bit++){if(v&(1<<bit))faults.push(names[j][bit]);}}out.diag={fault_state:faults.length?\"FAULT\":\"OK\",fault_count:faults.length};out.fault_details=faults.length?faults.join(\", \"):\"Aucun\";\n    break;\n  case 'inverter_temperature': out.inverter_temperature=r[0]; break;\n  case 'pv_input_total_power': out.pv_input_total_power=r[0]*100; break;\n  case 'export_limit_w': out.export_limit_w=r[0]*100; break;\n  case 'on_off_state': out.on_off_state=r[0]; break;\n  case 'operating_mode': out.operating_mode=[\"Auto Utilisation\",\"Temps d'Utilisation\",\"Timing\",\"Passif\"][r[0]]||\"Unknown\"; break;\n  case 'min_soc_off_grid': out.min_soc_off_grid=r[0]<=100?100-r[0]:null; break;\n  case 'min_soc_on_grid': out.min_soc_on_grid=r[0]<=100?100-r[0]:null; break;\n  case 'eps_control': out.eps_control=r[0]; break;\n  case 'output_limit_raw': out.output_limit_raw=r[0]; break;\n  case 'passive_purchase_raw': out.passive_purchase_raw=u32(r[0],r[1]); break;\n  case 'passive_sale_raw': out.passive_sale_raw=u32(r[0],r[1]); break;\n}\nmsg.payload = out;\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 870,
+    "y": 100,
+    "wires": [
+      [
+        "fn_merge_inv3"
+      ]
+    ]
+  },
+  {
+    "id": "fn_merge_inv3",
+    "type": "function",
+    "z": "tab_sofar_inv3",
+    "name": "MERGE inv 3",
+    "func": "const prefix=env.get(\"MQTT_PREFIX\")||\"sofar\",base=prefix+\"/3/\",now=Date.now();\nlet state=flow.get(\"state_inv3\")||{};let ages=flow.get(\"ages\")||{};\nfor(const [key,value] of Object.entries(msg.payload||{})){if(key===\"diag\")state.diag={...state.diag,...value};else state[key]=value;}\nages[msg.block]=now; const fast=[\"state\",\"pv\",\"grid\",\"load\",\"battery\"];const fields={\"state\":[\"diag.inverter_state\",\"diag.inverter_state_code\"],\"pv\":[\"pv1_input_voltage\",\"pv1_input_current\",\"pv1_input_power\",\"pv2_input_voltage\",\"pv2_input_current\",\"pv2_input_power\",\"pv_total_power\"],\"grid\":[\"grid_frequency\",\"production_instantanee\",\"grid_power\",\"ac_output_voltage\",\"ac_output_current\"],\"load\":[\"load_power\"],\"battery\":[\"battery_voltage\",\"battery_current\",\"battery_power\",\"battery_temperature\",\"battery_soc\",\"battery_soh\",\"battery_cycles\"],\"faults\":[\"diag.fault_state\",\"diag.fault_count\",\"fault_details\"],\"energy\":[\"pv_energy_day_kwh\",\"pv_energy_total_kwh\",\"load_energy_day_kwh\",\"load_energy_total_kwh\",\"grid_import_day_kwh\",\"grid_import_total_kwh\",\"grid_export_day_kwh\",\"grid_export_total_kwh\"],\"charge\":[\"battery_charge_day_kwh\"],\"discharge\":[\"battery_discharge_day_kwh\"],\"inverter_temperature\":[\"inverter_temperature\"],\"pv_input_total_power\":[\"pv_input_total_power\"],\"export_limit_w\":[\"export_limit_w\"],\"on_off_state\":[\"on_off_state\"],\"operating_mode\":[\"operating_mode\"],\"min_soc_off_grid\":[\"min_soc_off_grid\"],\"min_soc_on_grid\":[\"min_soc_on_grid\"],\"eps_control\":[\"eps_control\"],\"output_limit_raw\":[\"output_limit_raw\"],\"passive_purchase_raw\":[\"passive_purchase_raw\"],\"passive_sale_raw\":[\"passive_sale_raw\"]};\nfor(const [block,keys] of Object.entries(fields)){if(now-(ages[block]||0)>(fast.includes(block)?15000:120000)){for(const key of keys){if(key.startsWith(\"diag.\")){if(state.diag)delete state.diag[key.slice(5)];}else delete state[key];}}}\nconst fastOk=fast.includes(msg.block);if(fastOk)flow.set(\"lastFastOk\",now);\nlet av=null;if(fastOk&&flow.get(\"availability\")!==\"online\"){flow.set(\"availability\",\"online\");av={topic:base+\"availability\",payload:\"online\"};node.warn(\"Modbus inv3: communication established\");}\nstate.last_update=new Date(now).toISOString();state.available=flow.get(\"availability\")===\"online\";state.connection=\"serial_modbus\";state.protocol=\"modbus_rtu\";state.model_hint=env.get(\"INV3_MODEL\")||\"HYD6000EP\";state.slave_id=Number(env.get(\"INV3_MODBUS_SLAVE_ID\")||1);flow.set(\"state_inv3\",state);flow.set(\"ages\",ages);\nreturn [{topic:base+\"state\",payload:JSON.stringify(state)},av];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1090,
+    "y": 100,
+    "wires": [
+      [
+        "mqtt_out_state_inv3",
+        "debug_inv3"
+      ],
+      [
+        "mqtt_out_availability_inv3"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out_state_inv3",
+    "type": "mqtt out",
+    "z": "tab_sofar_inv3",
+    "name": "MQTT state inv3",
+    "topic": "",
+    "qos": "0",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker_sofar",
+    "x": 1340,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "mqtt_out_availability_inv3",
+    "type": "mqtt out",
+    "z": "tab_sofar_inv3",
+    "name": "MQTT availability inv3",
+    "topic": "",
+    "qos": "0",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker_sofar",
+    "x": 1340,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "debug_inv3",
+    "type": "debug",
+    "z": "tab_sofar_inv3",
+    "name": "DEBUG inv3",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1450,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "inject_discovery",
+    "type": "inject",
+    "z": "tab_sofar_discovery",
+    "name": "DISCOVERY startup",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "300",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "10",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 80,
+    "wires": [
+      [
+        "fn_build_discovery"
+      ]
+    ]
+  },
+  {
+    "id": "fn_build_discovery",
+    "type": "function",
+    "z": "tab_sofar_discovery",
+    "name": "BUILD DISCOVERY",
+    "func": "const prefix = \"homeassistant\";\nconst basePrefix = env.get(\"MQTT_PREFIX\") || \"sofar\";\n\nconst entities = [\n  {\n    key: \"diag_inverter_state\",\n    domain: \"sensor\",\n    name: \"Inverter state\",\n    value_template: \"{{ value_json.diag.inverter_state }}\",\n    entity_category: \"diagnostic\",\n    icon: \"mdi:information-outline\"\n  },\n  {\n    key: \"diag_fault_state\",\n    domain: \"sensor\",\n    name: \"Fault state\",\n    value_template: \"{{ value_json.diag.fault_state }}\",\n    entity_category: \"diagnostic\",\n    icon: \"mdi:alert-circle-outline\"\n  },\n  {\n    key: \"diag_fault_count\",\n    domain: \"sensor\",\n    name: \"Fault count\",\n    value_template: \"{{ value_json.diag.fault_count }}\",\n    entity_category: \"diagnostic\",\n    icon: \"mdi:counter\"\n  },\n\n  {\n    key: \"pv1_input_voltage\",\n    domain: \"sensor\",\n    name: \"PV1 input voltage\",\n    value_template: \"{{ value_json.pv1_input_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv1_input_current\",\n    domain: \"sensor\",\n    name: \"PV1 input current\",\n    value_template: \"{{ value_json.pv1_input_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv1_input_power\",\n    domain: \"sensor\",\n    name: \"PV1 input power\",\n    value_template: \"{{ value_json.pv1_input_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv2_input_voltage\",\n    domain: \"sensor\",\n    name: \"PV2 input voltage\",\n    value_template: \"{{ value_json.pv2_input_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv2_input_current\",\n    domain: \"sensor\",\n    name: \"PV2 input current\",\n    value_template: \"{{ value_json.pv2_input_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv2_input_power\",\n    domain: \"sensor\",\n    name: \"PV2 input power\",\n    value_template: \"{{ value_json.pv2_input_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"pv_total_power\",\n    domain: \"sensor\",\n    name: \"PV total power\",\n    value_template: \"{{ value_json.pv_total_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:solar-power\"\n  },\n\n  {\n    key: \"grid_frequency\",\n    domain: \"sensor\",\n    name: \"Grid frequency\",\n    value_template: \"{{ value_json.grid_frequency }}\",\n    unit_of_measurement: \"Hz\",\n    device_class: \"frequency\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"grid_power\",\n    domain: \"sensor\",\n    name: \"Grid power\",\n    value_template: \"{{ value_json.grid_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:transmission-tower\"\n  },\n  {\n    key: \"production_instantanee\",\n    domain: \"sensor\",\n    name: \"Instant production\",\n    value_template: \"{{ value_json.production_instantanee }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:flash\"\n  },\n  {\n    key: \"ac_output_voltage\",\n    domain: \"sensor\",\n    name: \"AC output voltage\",\n    value_template: \"{{ value_json.ac_output_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"ac_output_current\",\n    domain: \"sensor\",\n    name: \"AC output current\",\n    value_template: \"{{ value_json.ac_output_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"load_power\",\n    domain: \"sensor\",\n    name: \"Load power\",\n    value_template: \"{{ value_json.load_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\",\n    icon: \"mdi:home-lightning-bolt-outline\"\n  },\n\n  {\n    key: \"battery_voltage\",\n    domain: \"sensor\",\n    name: \"Battery voltage\",\n    value_template: \"{{ value_json.battery_voltage }}\",\n    unit_of_measurement: \"V\",\n    device_class: \"voltage\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_current\",\n    domain: \"sensor\",\n    name: \"Battery current\",\n    value_template: \"{{ value_json.battery_current }}\",\n    unit_of_measurement: \"A\",\n    device_class: \"current\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_power\",\n    domain: \"sensor\",\n    name: \"Battery power\",\n    value_template: \"{{ value_json.battery_power }}\",\n    unit_of_measurement: \"W\",\n    device_class: \"power\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_temperature\",\n    domain: \"sensor\",\n    name: \"Battery temperature\",\n    value_template: \"{{ value_json.battery_temperature }}\",\n    unit_of_measurement: \"°C\",\n    device_class: \"temperature\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_soc\",\n    domain: \"sensor\",\n    name: \"Battery SOC\",\n    value_template: \"{{ value_json.battery_soc }}\",\n    unit_of_measurement: \"%\",\n    device_class: \"battery\",\n    state_class: \"measurement\"\n  },\n  {\n    key: \"battery_soh\",\n    domain: \"sensor\",\n    name: \"Battery SOH\",\n    value_template: \"{{ value_json.battery_soh }}\",\n    unit_of_measurement: \"%\",\n    state_class: \"measurement\",\n    icon: \"mdi:battery-heart-outline\"\n  },\n  {\n    key: \"battery_cycles\",\n    domain: \"sensor\",\n    name: \"Battery cycles\",\n    value_template: \"{{ value_json.battery_cycles }}\",\n    state_class: \"measurement\",\n    icon: \"mdi:battery-sync-outline\"\n  },\n\n  {\n    key: \"pv_energy_day_kwh\",\n    domain: \"sensor\",\n    name: \"PV energy day\",\n    value_template: \"{{ value_json.pv_energy_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"pv_energy_total_kwh\",\n    domain: \"sensor\",\n    name: \"PV energy total\",\n    value_template: \"{{ value_json.pv_energy_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"load_energy_day_kwh\",\n    domain: \"sensor\",\n    name: \"Load energy day\",\n    value_template: \"{{ value_json.load_energy_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"load_energy_total_kwh\",\n    domain: \"sensor\",\n    name: \"Load energy total\",\n    value_template: \"{{ value_json.load_energy_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_import_day_kwh\",\n    domain: \"sensor\",\n    name: \"Grid import day\",\n    value_template: \"{{ value_json.grid_import_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_import_total_kwh\",\n    domain: \"sensor\",\n    name: \"Grid import total\",\n    value_template: \"{{ value_json.grid_import_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_export_day_kwh\",\n    domain: \"sensor\",\n    name: \"Grid export day\",\n    value_template: \"{{ value_json.grid_export_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"grid_export_total_kwh\",\n    domain: \"sensor\",\n    name: \"Grid export total\",\n    value_template: \"{{ value_json.grid_export_total_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"battery_charge_day_kwh\",\n    domain: \"sensor\",\n    name: \"Battery charge day\",\n    value_template: \"{{ value_json.battery_charge_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  },\n  {\n    key: \"battery_discharge_day_kwh\",\n    domain: \"sensor\",\n    name: \"Battery discharge day\",\n    value_template: \"{{ value_json.battery_discharge_day_kwh }}\",\n    unit_of_measurement: \"kWh\",\n    device_class: \"energy\",\n    state_class: \"total_increasing\"\n  }\n];\n\nentities.push(...[{\"key\":\"inverter_temperature\",\"domain\":\"sensor\",\"name\":\"Inverter temperature\",\"value_template\":\"{{ value_json.inverter_temperature }}\",\"unit_of_measurement\":\"°C\",\"device_class\":\"temperature\",\"state_class\":\"measurement\"},{\"key\":\"pv_input_total_power\",\"domain\":\"sensor\",\"name\":\"PV input total power\",\"value_template\":\"{{ value_json.pv_input_total_power }}\",\"unit_of_measurement\":\"W\",\"device_class\":\"power\",\"state_class\":\"measurement\"},{\"key\":\"export_limit_w\",\"domain\":\"sensor\",\"name\":\"Grid export limit\",\"value_template\":\"{{ value_json.export_limit_w }}\",\"unit_of_measurement\":\"W\",\"device_class\":\"power\",\"state_class\":\"measurement\"},{\"key\":\"on_off_state\",\"domain\":\"sensor\",\"name\":\"On/off readback\",\"value_template\":\"{{ value_json.on_off_state }}\"},{\"key\":\"operating_mode\",\"domain\":\"sensor\",\"name\":\"Operating mode\",\"value_template\":\"{{ value_json.operating_mode }}\"},{\"key\":\"min_soc_off_grid\",\"domain\":\"sensor\",\"name\":\"Minimum SOC off grid\",\"value_template\":\"{{ value_json.min_soc_off_grid }}\",\"unit_of_measurement\":\"%\",\"device_class\":\"battery\",\"state_class\":\"measurement\"},{\"key\":\"min_soc_on_grid\",\"domain\":\"sensor\",\"name\":\"Minimum SOC on grid\",\"value_template\":\"{{ value_json.min_soc_on_grid }}\",\"unit_of_measurement\":\"%\",\"device_class\":\"battery\",\"state_class\":\"measurement\"},{\"key\":\"eps_control\",\"domain\":\"sensor\",\"name\":\"EPS control\",\"value_template\":\"{{ value_json.eps_control }}\"},{\"key\":\"output_limit_raw\",\"domain\":\"sensor\",\"name\":\"Output limit (raw)\",\"value_template\":\"{{ value_json.output_limit_raw }}\"},{\"key\":\"passive_purchase_raw\",\"domain\":\"sensor\",\"name\":\"Passive purchase (raw)\",\"value_template\":\"{{ value_json.passive_purchase_raw }}\"},{\"key\":\"passive_sale_raw\",\"domain\":\"sensor\",\"name\":\"Passive sale (raw)\",\"value_template\":\"{{ value_json.passive_sale_raw }}\"},{\"key\":\"fault_details\",\"domain\":\"sensor\",\"name\":\"Fault details\",\"value_template\":\"{{ value_json.fault_details }}\"}]); \nconst payloads = [];\n\nfor (let inv = 1; inv <= 3; inv++) {\n  if (!env.get('INV'+inv+'_SERIAL_PORT')) continue;\n  const device = {\n    identifiers: [`sofar_inv_${inv}`],\n    name: `Smart Sofar Inverter ${inv}`,\n    manufacturer: \"Sofar Solar\",\n    model: env.get(\"INV\"+inv+\"_MODEL\") || \"HYD6000EP\"\n  };\n\n  const stateTopic = `${basePrefix}/${inv}/state`;\n  const availTopic = `${basePrefix}/${inv}/availability`;\n\n  for (const e of entities) {\n    const config = {\n      name: `Sofar inv${inv} ${e.name}`,\n      unique_id: `sofar_inv${inv}_${e.key}`,\n      object_id: `sofar_inv${inv}_${e.key}`,\n      state_topic: stateTopic,\n      availability: [{topic:availTopic},{topic:basePrefix+\"/bridge/availability\"}], availability_mode:\"all\", expire_after:120,\n      value_template: e.value_template,\n      device: device\n    };\n\n    if (e.unit_of_measurement) config.unit_of_measurement = e.unit_of_measurement;\n    if (e.device_class) config.device_class = e.device_class;\n    if (e.state_class) config.state_class = e.state_class;\n    if (e.entity_category) config.entity_category = e.entity_category;\n    if (e.icon) config.icon = e.icon;\n\n    payloads.push({\n      topic: `${prefix}/${e.domain}/sofar_inv${inv}/${e.key}/config`,\n      payload: JSON.stringify(config)\n    });\n  }\n}\n\nreturn [payloads];",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 390,
+    "y": 80,
+    "wires": [
+      [
+        "mqtt_out_discovery"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out_discovery",
+    "type": "mqtt out",
+    "z": "tab_sofar_discovery",
+    "name": "MQTT discovery",
+    "topic": "",
+    "qos": "0",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker_sofar",
+    "x": 700,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "78be564e1914039b",
+    "type": "global-config",
+    "env": [],
+    "modules": {
+      "node-red-contrib-modbus": "5.45.2"
+    }
+  },
+  {
+    "id": "inject_tick_inv1",
+    "type": "inject",
+    "z": "tab_sofar_inv1",
+    "name": "Poll tick / watchdog",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "0.5",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "fn_scheduler_inv1"
+      ]
+    ]
+  },
+  {
+    "id": "fn_scheduler_inv1",
+    "type": "function",
+    "z": "tab_sofar_inv1",
+    "name": "Schedule / availability inv1",
+    "func": "const prefix=env.get(\"MQTT_PREFIX\")||\"sofar\"; const now=Date.now(); const base=prefix+\"/1/\";\nconst avail=(payload)=>({topic:base+\"availability\",payload});\nlet status=flow.get(\"availability\"); const last=flow.get(\"lastFastOk\")||0; let av=null;\nif(status===undefined || (status===\"online\" && now-last>15000)){flow.set(\"availability\",\"offline\");av=avail(\"offline\");}\nlet pending=flow.get(\"pending\"); if(pending && now-pending.sent<2500)return [null,av]; \nif(pending){flow.set(\"pending\",null);const misses=(flow.get(\"misses\")||0)+1;flow.set(\"misses\",misses);if(misses===1||misses%20===0)node.warn(\"Modbus timeout inv1: \"+pending.block);}\nconst fast=[{\"adr\":1028,\"q\":1,\"block\":\"state\"},{\"adr\":1412,\"q\":6,\"block\":\"pv\"},{\"adr\":1156,\"q\":11,\"block\":\"grid\"},{\"adr\":1199,\"q\":1,\"block\":\"load\"},{\"adr\":1540,\"q\":7,\"block\":\"battery\"}], slow=[{\"adr\":1029,\"q\":5,\"block\":\"faults\"},{\"adr\":1668,\"q\":16,\"block\":\"energy\"},{\"adr\":1684,\"q\":2,\"block\":\"charge\"},{\"adr\":1688,\"q\":2,\"block\":\"discharge\"},{\"adr\":1050,\"q\":1,\"block\":\"inverter_temperature\"},{\"adr\":1476,\"q\":1,\"block\":\"pv_input_total_power\"},{\"adr\":4132,\"q\":1,\"block\":\"export_limit_w\"},{\"adr\":4356,\"q\":1,\"block\":\"on_off_state\"},{\"adr\":4368,\"q\":1,\"block\":\"operating_mode\"},{\"adr\":4173,\"q\":1,\"block\":\"min_soc_off_grid\"},{\"adr\":4174,\"q\":1,\"block\":\"min_soc_on_grid\"},{\"adr\":4137,\"q\":1,\"block\":\"eps_control\"},{\"adr\":2305,\"q\":1,\"block\":\"output_limit_raw\"},{\"adr\":4493,\"q\":2,\"block\":\"passive_purchase_raw\"},{\"adr\":4495,\"q\":2,\"block\":\"passive_sale_raw\"}];\nlet f=flow.get(\"fastIndex\")||0,s=flow.get(\"slowIndex\")||0,slot=flow.get(\"slot\")||0;\nlet b;if(slot%3===2){b=slow[s%slow.length];flow.set(\"slowIndex\",s+1);}else{b=fast[f%fast.length];flow.set(\"fastIndex\",f+1);}flow.set(\"slot\",slot+1);\nconst id=(flow.get(\"sequence\")||0)+1;flow.set(\"sequence\",id);flow.set(\"pending\",{id,block:b.block,q:b.q,sent:now});\nreturn [{requestId:id,block:b.block,expected:b.q,payload:{fc:3,unitid:Number(env.get(\"INV1_MODBUS_SLAVE_ID\")||1),address:b.adr,quantity:b.q}},av];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      [
+        "modbus_get_inv1"
+      ],
+      [
+        "mqtt_out_availability_inv1"
+      ]
+    ]
+  },
+  {
+    "id": "inject_tick_inv2",
+    "type": "inject",
+    "z": "tab_sofar_inv2",
+    "name": "Poll tick / watchdog",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "0.5",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "fn_scheduler_inv2"
+      ]
+    ]
+  },
+  {
+    "id": "fn_scheduler_inv2",
+    "type": "function",
+    "z": "tab_sofar_inv2",
+    "name": "Schedule / availability inv2",
+    "func": "const prefix=env.get(\"MQTT_PREFIX\")||\"sofar\"; const now=Date.now(); const base=prefix+\"/2/\";\nconst avail=(payload)=>({topic:base+\"availability\",payload});\nlet status=flow.get(\"availability\"); const last=flow.get(\"lastFastOk\")||0; let av=null;\nif(status===undefined || (status===\"online\" && now-last>15000)){flow.set(\"availability\",\"offline\");av=avail(\"offline\");}\nlet pending=flow.get(\"pending\"); if(pending && now-pending.sent<2500)return [null,av]; \nif(pending){flow.set(\"pending\",null);const misses=(flow.get(\"misses\")||0)+1;flow.set(\"misses\",misses);if(misses===1||misses%20===0)node.warn(\"Modbus timeout inv2: \"+pending.block);}\nconst fast=[{\"adr\":1028,\"q\":1,\"block\":\"state\"},{\"adr\":1412,\"q\":6,\"block\":\"pv\"},{\"adr\":1156,\"q\":11,\"block\":\"grid\"},{\"adr\":1199,\"q\":1,\"block\":\"load\"},{\"adr\":1540,\"q\":7,\"block\":\"battery\"}], slow=[{\"adr\":1029,\"q\":5,\"block\":\"faults\"},{\"adr\":1668,\"q\":16,\"block\":\"energy\"},{\"adr\":1684,\"q\":2,\"block\":\"charge\"},{\"adr\":1688,\"q\":2,\"block\":\"discharge\"},{\"adr\":1050,\"q\":1,\"block\":\"inverter_temperature\"},{\"adr\":1476,\"q\":1,\"block\":\"pv_input_total_power\"},{\"adr\":4132,\"q\":1,\"block\":\"export_limit_w\"},{\"adr\":4356,\"q\":1,\"block\":\"on_off_state\"},{\"adr\":4368,\"q\":1,\"block\":\"operating_mode\"},{\"adr\":4173,\"q\":1,\"block\":\"min_soc_off_grid\"},{\"adr\":4174,\"q\":1,\"block\":\"min_soc_on_grid\"},{\"adr\":4137,\"q\":1,\"block\":\"eps_control\"},{\"adr\":2305,\"q\":1,\"block\":\"output_limit_raw\"},{\"adr\":4493,\"q\":2,\"block\":\"passive_purchase_raw\"},{\"adr\":4495,\"q\":2,\"block\":\"passive_sale_raw\"}];\nlet f=flow.get(\"fastIndex\")||0,s=flow.get(\"slowIndex\")||0,slot=flow.get(\"slot\")||0;\nlet b;if(slot%3===2){b=slow[s%slow.length];flow.set(\"slowIndex\",s+1);}else{b=fast[f%fast.length];flow.set(\"fastIndex\",f+1);}flow.set(\"slot\",slot+1);\nconst id=(flow.get(\"sequence\")||0)+1;flow.set(\"sequence\",id);flow.set(\"pending\",{id,block:b.block,q:b.q,sent:now});\nreturn [{requestId:id,block:b.block,expected:b.q,payload:{fc:3,unitid:Number(env.get(\"INV2_MODBUS_SLAVE_ID\")||1),address:b.adr,quantity:b.q}},av];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      [
+        "modbus_get_inv2"
+      ],
+      [
+        "mqtt_out_availability_inv2"
+      ]
+    ]
+  },
+  {
+    "id": "inject_tick_inv3",
+    "type": "inject",
+    "z": "tab_sofar_inv3",
+    "name": "Poll tick / watchdog",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "0.5",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "fn_scheduler_inv3"
+      ]
+    ]
+  },
+  {
+    "id": "fn_scheduler_inv3",
+    "type": "function",
+    "z": "tab_sofar_inv3",
+    "name": "Schedule / availability inv3",
+    "func": "const prefix=env.get(\"MQTT_PREFIX\")||\"sofar\"; const now=Date.now(); const base=prefix+\"/3/\";\nconst avail=(payload)=>({topic:base+\"availability\",payload});\nlet status=flow.get(\"availability\"); const last=flow.get(\"lastFastOk\")||0; let av=null;\nif(status===undefined || (status===\"online\" && now-last>15000)){flow.set(\"availability\",\"offline\");av=avail(\"offline\");}\nlet pending=flow.get(\"pending\"); if(pending && now-pending.sent<2500)return [null,av]; \nif(pending){flow.set(\"pending\",null);const misses=(flow.get(\"misses\")||0)+1;flow.set(\"misses\",misses);if(misses===1||misses%20===0)node.warn(\"Modbus timeout inv3: \"+pending.block);}\nconst fast=[{\"adr\":1028,\"q\":1,\"block\":\"state\"},{\"adr\":1412,\"q\":6,\"block\":\"pv\"},{\"adr\":1156,\"q\":11,\"block\":\"grid\"},{\"adr\":1199,\"q\":1,\"block\":\"load\"},{\"adr\":1540,\"q\":7,\"block\":\"battery\"}], slow=[{\"adr\":1029,\"q\":5,\"block\":\"faults\"},{\"adr\":1668,\"q\":16,\"block\":\"energy\"},{\"adr\":1684,\"q\":2,\"block\":\"charge\"},{\"adr\":1688,\"q\":2,\"block\":\"discharge\"},{\"adr\":1050,\"q\":1,\"block\":\"inverter_temperature\"},{\"adr\":1476,\"q\":1,\"block\":\"pv_input_total_power\"},{\"adr\":4132,\"q\":1,\"block\":\"export_limit_w\"},{\"adr\":4356,\"q\":1,\"block\":\"on_off_state\"},{\"adr\":4368,\"q\":1,\"block\":\"operating_mode\"},{\"adr\":4173,\"q\":1,\"block\":\"min_soc_off_grid\"},{\"adr\":4174,\"q\":1,\"block\":\"min_soc_on_grid\"},{\"adr\":4137,\"q\":1,\"block\":\"eps_control\"},{\"adr\":2305,\"q\":1,\"block\":\"output_limit_raw\"},{\"adr\":4493,\"q\":2,\"block\":\"passive_purchase_raw\"},{\"adr\":4495,\"q\":2,\"block\":\"passive_sale_raw\"}];\nlet f=flow.get(\"fastIndex\")||0,s=flow.get(\"slowIndex\")||0,slot=flow.get(\"slot\")||0;\nlet b;if(slot%3===2){b=slow[s%slow.length];flow.set(\"slowIndex\",s+1);}else{b=fast[f%fast.length];flow.set(\"fastIndex\",f+1);}flow.set(\"slot\",slot+1);\nconst id=(flow.get(\"sequence\")||0)+1;flow.set(\"sequence\",id);flow.set(\"pending\",{id,block:b.block,q:b.q,sent:now});\nreturn [{requestId:id,block:b.block,expected:b.q,payload:{fc:3,unitid:Number(env.get(\"INV3_MODBUS_SLAVE_ID\")||1),address:b.adr,quantity:b.q}},av];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      [
+        "modbus_get_inv3"
+      ],
+      [
+        "mqtt_out_availability_inv3"
+      ]
+    ]
+  }
+]
